@@ -4,7 +4,7 @@ namespace Database\Factories;
 
 use App\Testing\JikanDataGenerator;
 use App\Character;
-use MongoDB\BSON\UTCDateTime;
+use Carbon\Carbon;
 
 
 class CharacterFactory extends JikanModelFactory
@@ -35,8 +35,8 @@ class CharacterFactory extends JikanModelFactory
             "nicknames" => [],
             "member_favorites" => $this->faker->randomDigitNotNull(),
             "about" => "test",
-            "createdAt" => new UTCDateTime(),
-            "modifiedAt" => new UTCDateTime(),
+            "createdAt" => Carbon::now(),
+            "modifiedAt" => Carbon::now(),
             "request_hash" => sprintf("request:%s:%s", "characters", $this->getItemTestUrl("character", $mal_id)),
             "animeography" => [],
             "mangaography" => [],

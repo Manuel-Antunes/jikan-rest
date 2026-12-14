@@ -1,21 +1,25 @@
-<?php /** @noinspection PhpIllegalPsrClassPathInspection */
+<?php
+
+/** @noinspection PhpIllegalPsrClassPathInspection */
+
 namespace Tests\Integration;
+
 use App\Magazine;
 use App\Testing\ScoutFlush;
-use App\Testing\SyntheticMongoDbTransaction;
-use Tests\TestCase;
+use Tests\Concerns\UsesSyntheticMongoDbTransaction;
+use Tests\IntegrationTestCase;
 
-class MagazineControllerTest extends TestCase
+class MagazineControllerTest extends IntegrationTestCase
 {
-    use SyntheticMongoDbTransaction;
+    use UsesSyntheticMongoDbTransaction;
     use ScoutFlush;
 
     public function testMagazinesListing()
     {
         Magazine::factory(1)->create();
         $this->get('/v4/magazines')
-            ->seeStatusCode(200)
-            ->seeJsonStructure(['data' => [
+            ->assertStatus(200)
+            ->assertJsonStructure(['data' => [
                 [
                     'mal_id',
                     'name',

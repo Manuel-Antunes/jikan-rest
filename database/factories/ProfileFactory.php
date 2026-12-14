@@ -4,7 +4,7 @@ namespace Database\Factories;
 
 use App\Profile;
 use App\Testing\JikanDataGenerator;
-use MongoDB\BSON\UTCDateTime;
+use Carbon\Carbon;
 
 final class ProfileFactory extends JikanModelFactory
 {
@@ -32,13 +32,13 @@ final class ProfileFactory extends JikanModelFactory
                     "image_url" => $this->faker->url()
                 ]
             ],
-            "last_online" => new UTCDateTime($this->faker->dateTimeBetween('-5 years')->format('Uv')),
+            "last_online" => Carbon::createFromTimestamp((int) $this->faker->dateTimeBetween('-5 years')->format('Uv')),
             "gender" => $this->faker->randomElement(["Male", "Female", "Other"]),
-            "birthday" => new UTCDateTime($this->faker->dateTimeBetween('-60 years')->format('Uv')),
+            "birthday" => Carbon::createFromTimestamp((int) $this->faker->dateTimeBetween('-60 years')->format('Uv')),
             "location" => $this->faker->country(),
-            "joined" => new UTCDateTime($this->faker->dateTimeBetween('-5 years')->format('Uv')),
-            "createdAt" => new UTCDateTime(),
-            "modifiedAt" => new UTCDateTime(),
+            "joined" => Carbon::createFromTimestamp((int) $this->faker->dateTimeBetween('-5 years')->format('Uv')),
+            "createdAt" => Carbon::now(),
+            "modifiedAt" => Carbon::now(),
             "anime_stats" => [
                 'days_watched' => 106.8,
                 'mean_score' => 8.21,

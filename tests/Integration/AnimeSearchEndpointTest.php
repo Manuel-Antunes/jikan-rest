@@ -1,24 +1,32 @@
-<?php /** @noinspection PhpIllegalPsrClassPathInspection */
+<?php
+
+/** @noinspection PhpIllegalPsrClassPathInspection */
+
 namespace Tests\Integration;
+
 use App\Anime;
 use App\CarbonDateRange;
 use App\Enums\AnimeOrderByEnum;
 use App\Testing\ScoutFlush;
-use App\Testing\SyntheticMongoDbTransaction;
 use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\UsesSyntheticMongoDbTransaction;
+use Tests\IntegrationTestCase;
 
-class AnimeSearchEndpointTest extends TestCase
+class AnimeSearchEndpointTest extends IntegrationTestCase
 {
-    use SyntheticMongoDbTransaction;
+    use UsesSyntheticMongoDbTransaction;
     use ScoutFlush;
 
-    public function __construct($name = null, array $data = [], $dataName = '')
+    protected function setUp(): void
     {
-        parent::__construct($name, $data, $dataName);
-        $this->searchIndexModelCleanupList = ["App\\Anime"];
+        parent::setUp();
+
+        $this->searchIndexModelCleanupList = [
+            Anime::class,
+        ];
     }
 
     protected function getBaseUri(): string
@@ -41,29 +49,34 @@ class AnimeSearchEndpointTest extends TestCase
         return $f->raw()[0];
     }
 
-    public function limitParameterCombinationsProvider(): array
+    public static function limitParameterCombinationsProvider(): array
     {
         return [
             "query string = `?limit=5`" => [
-                5, []
+                5,
+                []
             ],
             "query string = `?limit=5&type=tv`" => [5, ["type" => "tv"]],
             "query string = `?limit=5&type=tv&min_score=7`" => [
-                5, ["type" => "tv", "min_score" => 7]
+                5,
+                ["type" => "tv", "min_score" => 7]
             ],
             "query string = `?limit=5&type=tv&max_score=6`" => [
-                5, ["type" => "tv", "max_score" => 6]
+                5,
+                ["type" => "tv", "max_score" => 6]
             ],
             "query string = `?limit=5&type=tv&status=complete&max_score=8`" => [
-                5, ["type" => "tv", "status" => "complete", "max_score" => 8]
+                5,
+                ["type" => "tv", "status" => "complete", "max_score" => 8]
             ],
             "query string = `?limit=5&type=movie&status=complete&max_score=8`" => [
-                5, ["type" => "movie", "status" => "complete", "max_score" => 8]
+                5,
+                ["type" => "movie", "status" => "complete", "max_score" => 8]
             ]
         ];
     }
 
-    public function partialDatesParameterProvider(): array
+    public static function partialDatesParameterProvider(): array
     {
         return [
             [["start_date" => "2012"]],
@@ -73,7 +86,7 @@ class AnimeSearchEndpointTest extends TestCase
         ];
     }
 
-    public function startDatesParameterProvider(): array
+    public static function startDatesParameterProvider(): array
     {
         return [
             [["start_date" => "2012-05-12"]],
@@ -83,7 +96,7 @@ class AnimeSearchEndpointTest extends TestCase
         ];
     }
 
-    public function endDatesParameterProvider(): array
+    public static function endDatesParameterProvider(): array
     {
         return [
             [["end_date" => "2012-05-12"]],
@@ -91,7 +104,7 @@ class AnimeSearchEndpointTest extends TestCase
         ];
     }
 
-    public function startAndEndDatesParameterProvider(): array
+    public static function startAndEndDatesParameterProvider(): array
     {
         return [
             [["start_date" => "2021-01-01", "end_date" => "2021-03-22"]],
@@ -99,7 +112,7 @@ class AnimeSearchEndpointTest extends TestCase
         ];
     }
 
-    public function genresParameterCombinationsProvider(): array
+    public static function genresParameterCombinationsProvider(): array
     {
         return [
             [["genres" => "1,2"]],
@@ -108,7 +121,7 @@ class AnimeSearchEndpointTest extends TestCase
         ];
     }
 
-    public function emptyDateRangeProvider(): array
+    public static function emptyDateRangeProvider(): array
     {
         return [
             [["start_date" => ""]],
@@ -117,7 +130,7 @@ class AnimeSearchEndpointTest extends TestCase
         ];
     }
 
-    public function commonParameterProvider(): array
+    public static function commonParameterProvider(): array
     {
         return [
             "status = airing" => [["status" => "airing"]],
@@ -142,7 +155,7 @@ class AnimeSearchEndpointTest extends TestCase
         ];
     }
 
-    public function invalidScoreParameterProvider(): array
+    public static function invalidScoreParameterProvider(): array
     {
         return [
             [["max_score" => "634638"]],
@@ -152,7 +165,7 @@ class AnimeSearchEndpointTest extends TestCase
         ];
     }
 
-    public function invalidRatingParameterProvider(): array
+    public static function invalidRatingParameterProvider(): array
     {
         return [
             [["rating" => "6263ssd"], 0],
@@ -161,7 +174,7 @@ class AnimeSearchEndpointTest extends TestCase
         ];
     }
 
-    public function orderByFieldMappingProvider(): array
+    public static function orderByFieldMappingProvider(): array
     {
         $orderByFieldMappings = AnimeOrderByEnum::toArray();
         $params = [];
@@ -173,7 +186,7 @@ class AnimeSearchEndpointTest extends TestCase
         return $params;
     }
 
-    public function letterParameterProvider(): array
+    public static function letterParameterProvider(): array
     {
         $letters = range("a", "f");
         $result = [];
@@ -190,15 +203,13 @@ class AnimeSearchEndpointTest extends TestCase
     public function shouldReturnMethodNotAllowedResponseIfMethodNotAllowed()
     {
         $this->json("POST", "/v4/anime", ["title" => "Dum"])
-            ->seeStatusCode(405);
+            ->assertStatus(405);
     }
 
-    /**
-     * @dataProvider limitParameterCombinationsProvider
-     */
+    #[DataProvider("limitParameterCombinationsProvider")]
     public function testLimitParameter(int $limitCount, array $additionalParams)
     {
-        Anime::factory( 25)
+        Anime::factory(25)
             ->overrideFromQueryStringParameters($additionalParams)
             ->create();
 
@@ -207,39 +218,36 @@ class AnimeSearchEndpointTest extends TestCase
             ...$additionalParams
         ]);
 
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
         $this->assertPaginationData($limitCount, 25, $limitCount);
         $this->assertIsArray($content["data"]);
         $this->assertCount($limitCount, $content["data"]);
     }
 
-    /**
-     * @dataProvider emptyDateRangeProvider
-     */
+
+    #[DataProvider("emptyDateRangeProvider")]
     public function testSearchByEmptyDatesShouldNotRaiseValidationError($params)
     {
         $this->generateFiveSpecificAndTenRandomElementsInDb($params);
 
         $this->getJsonResponse($params);
 
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
     }
 
-    /**
-     * @dataProvider partialDatesParameterProvider
-     */
+
+    #[DataProvider("partialDatesParameterProvider")]
     public function testSearchByStartDateShouldRaiseIfPartialDate($params)
     {
         $this->generateFiveSpecificAndTenRandomElementsInDb($params);
         $content = $this->getJsonResponse($params);
 
-        $this->seeStatusCode(400);
+        $this->assertStatus(400);
         $this->assertEquals("ValidationException", data_get($content, "type"));
     }
 
-    /**
-     * @dataProvider startDatesParameterProvider
-     */
+
+    #[DataProvider("startDatesParameterProvider")]
     public function testSearchByStartDate($params)
     {
         $overrides = $this->generateFiveSpecificAndTenRandomElementsInDb($params);
@@ -249,16 +257,15 @@ class AnimeSearchEndpointTest extends TestCase
         $actualStartDate = Carbon::parse(data_get($content, "data.0.aired.from"));
         $paramStartDate = Carbon::parse($overrides["aired"]["from"]);
 
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
         $this->assertPaginationData(5);
         $this->assertGreaterThanOrEqual(0, $paramStartDate->diff($actualStartDate)->days);
         // we created 5 elements according to parameters, so we expect 5 of them.
         $this->assertCount(5, $content["data"]);
     }
 
-    /**
-     * @dataProvider endDatesParameterProvider
-     */
+
+    #[DataProvider("endDatesParameterProvider")]
     public function testSearchByEndDate($params)
     {
         $this->generateFiveSpecificAndTenRandomElementsInDb($params);
@@ -268,16 +275,14 @@ class AnimeSearchEndpointTest extends TestCase
         $actualEndDate = Carbon::parse(data_get($content, "data.0.aired.to"));
         $paramEndDate = Carbon::parse($params['end_date']);
 
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
         $this->assertPaginationData(5);
         $this->assertGreaterThanOrEqual(1, $actualEndDate->diff($paramEndDate)->days);
         // we created 5 elements according to parameters, so we expect 5 of them.
         $this->assertCount(5, $content["data"]);
     }
 
-    /**
-     * @dataProvider startAndEndDatesParameterProvider
-     */
+    #[DataProvider("startAndEndDatesParameterProvider")]
     public function testSearchByStartAndEndDate($params)
     {
         $overrides = $this->generateFiveSpecificAndTenRandomElementsInDb($params);
@@ -289,7 +294,7 @@ class AnimeSearchEndpointTest extends TestCase
         $actualEndDate = Carbon::parse(data_get($content, "data.0.aired.to"));
         $paramEndDate = Carbon::parse($overrides["aired"]["to"]);
 
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
         $this->assertPaginationData(5);
         $this->assertGreaterThanOrEqual(0, $paramStartDate->diff($actualStartDate)->days);
         $this->assertLessThanOrEqual(0, $actualEndDate->diff($paramEndDate)->days);
@@ -317,7 +322,7 @@ class AnimeSearchEndpointTest extends TestCase
         $content = $this->getJsonResponse(["start_date" => $startDate]);
         $actualStartDate = Carbon::parse(data_get($content, "data.0.aired.from"));
 
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
         $this->assertPaginationData(1);
         $this->assertEquals(0, $carbonStartDate->diff($actualStartDate)->days);
         $this->assertCount(1, $content["data"]);
@@ -343,22 +348,21 @@ class AnimeSearchEndpointTest extends TestCase
         $content = $this->getJsonResponse(["end_date" => $endDate]);
         $actualEndDate = Carbon::parse(data_get($content, "data.0.aired.to"));
 
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
         $this->assertPaginationData(1);
         $this->assertEquals(0, $carbonEndDate->diff($actualEndDate)->days);
         $this->assertCount(1, $content["data"]);
     }
 
-    /**
-     * @dataProvider genresParameterCombinationsProvider
-     */
+
+    #[DataProvider("genresParameterCombinationsProvider")]
     public function testSearchByGenres($params)
     {
         $this->generateFiveSpecificAndTenRandomElementsInDb($params);
 
         $content = $this->getJsonResponse($params);
 
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
         $this->assertPaginationData(5);
         $this->assertIsArray($content["data"]);
         // we created 5 elements according to parameters, so we expect 5 of them.
@@ -373,32 +377,29 @@ class AnimeSearchEndpointTest extends TestCase
         $this->generateFiveSpecificAndTenRandomElementsInDb($params);
         $content = $this->getJsonResponse($params);
 
-        $this->seeStatusCode(400);
+        $this->assertStatus(400);
         $this->assertEquals("ValidationException", data_get($content, "type"));
     }
 
-    /**
-     * @dataProvider invalidScoreParameterProvider
-     */
+    #[DataProvider("invalidScoreParameterProvider")]
     public function testSearchByInvalidScoreParameters($params)
     {
         $this->generateFiveSpecificAndTenRandomElementsInDb($params);
         $content = $this->getJsonResponse($params);
 
-        $this->seeStatusCode(400);
+        $this->assertStatus(400);
         $this->assertEquals("ValidationException", data_get($content, "type"));
     }
 
-    /**
-     * @dataProvider commonParameterProvider
-     */
+
+    #[DataProvider("commonParameterProvider")]
     public function testSearchByCommonParams($params)
     {
         $this->generateFiveSpecificAndTenRandomElementsInDb($params);
 
         $content = $this->getJsonResponse($params);
 
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
         $this->assertPaginationData(5);
         $this->assertIsArray($content["data"]);
         // we created 5 elements according to parameters, so we expect 5 of them.
@@ -425,15 +426,14 @@ class AnimeSearchEndpointTest extends TestCase
             "min_score" => "0.0",
             "max_score" => "10.0"
         ]);
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
         $this->assertPaginationData(5);
         $this->assertIsArray($content["data"]);
         $this->assertCount(5, $content["data"]);
     }
 
-    /**
-     * @dataProvider orderByFieldMappingProvider
-     */
+
+    #[DataProvider("orderByFieldMappingProvider")]
     public function testOrderByQueryStringParameter(string $paramName, string $orderByField)
     {
         $expectedCount = 3;
@@ -454,7 +454,7 @@ class AnimeSearchEndpointTest extends TestCase
             $actualItems = $actualItems->map(fn(Carbon $elem) => $elem->getTimestamp());
         }
 
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
         $this->assertPaginationData($expectedCount);
         $this->assertIsArray($content["data"]);
         $this->assertCount($expectedCount, $content["data"]);
@@ -504,27 +504,24 @@ class AnimeSearchEndpointTest extends TestCase
         $this->assertCollectionsStrictlyEqual($expectedItems, $actualItems);
     }
 
-    /**
-     * @dataProvider invalidRatingParameterProvider
-     */
+
+    #[DataProvider("invalidRatingParameterProvider")]
     public function testSearchByInvalidRatingParameters($params, $expectedCount)
     {
         $this->generateFiveSpecificAndTenRandomElementsInDb($params);
         $content = $this->getJsonResponse($params);
 
-        $this->seeStatusCode(400);
+        $this->assertStatus(400);
         $this->assertEquals("ValidationException", data_get($content, "type"));
     }
 
-    /**
-     * @dataProvider letterParameterProvider
-     */
+    #[DataProvider("letterParameterProvider")]
     public function testSearchByLetter($params, $expectedCount)
     {
         $this->generateFiveSpecificAndTenRandomElementsInDb($params);
         $content = $this->getJsonResponse($params);
 
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
         $this->assertPaginationData($expectedCount);
         $this->assertIsArray($content["data"]);
         $this->assertCount($expectedCount, $content["data"]);
@@ -539,7 +536,7 @@ class AnimeSearchEndpointTest extends TestCase
             "letter" => "asd"
         ]);
 
-        $this->seeStatusCode(400);
+        $this->assertStatus(400);
         $this->assertEquals("ValidationException", data_get($content, "type"));
     }
 
@@ -567,7 +564,7 @@ class AnimeSearchEndpointTest extends TestCase
             "page" => 2
         ]);
 
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
         $this->assertPaginationData(25, 255);
         $this->assertIsArray($content["data"]);
         $this->assertCount(25, $content["data"]);

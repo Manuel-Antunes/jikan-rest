@@ -1,9 +1,13 @@
 <?php
+
 /** @noinspection PhpIllegalPsrClassPathInspection */
+
 namespace Tests\Unit;
+
 use App\Dto\Concerns\HasLimitParameter;
 use App\Dto\Concerns\HasPageParameter;
 use App\Dto\Concerns\PreparesData;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Optional;
 use Tests\TestCase;
@@ -17,7 +21,7 @@ final class PreparesDataFixture extends Data
 
 final class PreparesDataTraitTest extends TestCase
 {
-    public function paramsDataProvider(): array
+    public static function paramsDataProvider(): array
     {
         return [
             'limit = empty, page = empty, filter = empty' => [['limit' => '', 'page' => '', 'filter' => ''], []],
@@ -33,13 +37,12 @@ final class PreparesDataTraitTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider paramsDataProvider
-     */
-    public function testShouldIgnoreEmptyParams($actual, $expected)
+    #[DataProvider("paramsDataProvider")]
+    public function testShouldIgnoreEmptyParams(array $actual, $expected)
     {
-        $sut = PreparesDataFixture::prepareForPipeline(collect($actual));
+        // laravel-data v4 pipeline passes (and expects back) plain arrays
+        $sut = PreparesDataFixture::prepareForPipeline($actual);
 
-        $this->assertCollectionsStrictlyEqual(collect($expected), $sut);
+        $this->assertCollectionsStrictlyEqual(collect($expected), collect($sut));
     }
 }

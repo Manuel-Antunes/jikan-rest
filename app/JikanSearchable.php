@@ -4,7 +4,7 @@ namespace App;
 use Jikan\Helper\Parser;
 use Laravel\Scout\Builder;
 use Laravel\Scout\Searchable;
-use MongoDB\BSON\UTCDateTime;
+use Carbon\Carbon;
 
 trait JikanSearchable
 {
@@ -36,7 +36,7 @@ trait JikanSearchable
         if ($datetime instanceof \DateTimeInterface) {
             return $datetime->getTimestamp();
         }
-        if ($datetime instanceof UTCDateTime) {
+        if ($datetime instanceof Carbon) {
             return $datetime->toDateTime()->getTimestamp();
         }
         return $datetime ? Parser::parseDate($datetime)->getTimestamp() : 0;

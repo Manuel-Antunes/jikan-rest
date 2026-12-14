@@ -1,32 +1,37 @@
 <?php
+
 /** @noinspection PhpIllegalPsrClassPathInspection */
+
 namespace Tests\Unit;
 
 use App\Support\CachedData;
 use App\Support\CacheOptions;
 use Illuminate\Support\Carbon;
-use MongoDB\BSON\UTCDateTime;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 final class CachedDataTest extends TestCase
 {
-    public function dateTimeProvider(): array
+    public static function dateTimeProvider(): array
     {
         $now = Carbon::now();
         return [
             "mongodb bson date time" => [
-                $now, new UTCDateTime($now->getPreciseTimestamp(3))
+                $now,
+                Carbon::createFromTimestampMsUTC($now->getPreciseTimestamp(3))
             ],
             "built-in datetime" => [
-                $now, $now->toDateTime()
+                $now,
+                $now->toDateTime()
             ],
             "atom string datetime" => [
-                $now, $now->toAtomString()
+                $now,
+                $now->toAtomString()
             ]
         ];
     }
 
-    public function invalidModifiedAtValuesProvider(): array
+    public static function invalidModifiedAtValuesProvider(): array
     {
         return [
             "number value" => [
@@ -50,18 +55,14 @@ final class CachedDataTest extends TestCase
         $this->assertNull($sut->lastModified());
     }
 
-    /**
-     * @dataProvider invalidModifiedAtValuesProvider
-     */
+    #[DataProvider("invalidModifiedAtValuesProvider")]
     public function testLastModifiedReturnsNullIfModifiedAtIsUnknownFormat(array $contents)
     {
         $sut = CachedData::from(collect($contents));
         $this->assertNull($sut->lastModified());
     }
 
-    /**
-     * @dataProvider dateTimeProvider
-     */
+    #[DataProvider("dateTimeProvider")]
     public function testLastModifiedReturnsModifiedTime($now, $dateTime)
     {
         $sut = CachedData::from(collect(["modifiedAt" => $dateTime]));

@@ -4,26 +4,26 @@ namespace App\Concerns;
 
 use App\Http\HttpHelper;
 use Illuminate\Http\Request;
-use Spatie\LaravelData\Resolvers\DataFromSomethingResolver;
+use Spatie\LaravelData\Attributes\Hidden;
 
-/**
- * Helper trait for data transfer objects
- *
- * Ref: https://spatie.be/docs/laravel-data/v2/as-a-data-transfer-object/request-to-data-object#content-mapping-a-request-onto-a-data-object
- */
 trait HasRequestFingerprint
 {
+    #[Hidden]
     protected ?string $fingerprint = null;
 
-    public static function fromRequest(Request $request): ?static
+    public static function fromRequest(Request $request): static
     {
-        $result = app(DataFromSomethingResolver::class)
-                    ->withoutMagicalCreation()->execute(static::class, $request);
-        $result->fingerprint = HttpHelper::resolveRequestFingerprint($request);
-        return $result;
+        /** @var static $data */
+        $data = static::factory()
+            ->withoutMagicalCreation()
+            ->from($request);
+
+        $data->fingerprint = HttpHelper::resolveRequestFingerprint($request);
+
+        return $data;
     }
 
-    public function getFingerPrint(): string
+    public function getFingerprint(): ?string
     {
         return $this->fingerprint;
     }

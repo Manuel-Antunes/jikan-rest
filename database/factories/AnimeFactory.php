@@ -5,7 +5,7 @@ use App\CarbonDateRange;
 use App\Anime;
 use App\Testing\JikanDataGenerator;
 use Illuminate\Support\Collection;
-use MongoDB\BSON\UTCDateTime;
+use Carbon\Carbon;
 
 
 class AnimeFactory extends JikanMediaModelFactory
@@ -135,8 +135,8 @@ class AnimeFactory extends JikanMediaModelFactory
                     "url" => "https://myanimelist.net/anime/genre/27/Shounen"
                 ]
             ],
-            "createdAt" => new UTCDateTime(),
-            "modifiedAt" => new UTCDateTime(),
+            "createdAt" => Carbon::now(),
+            "modifiedAt" => Carbon::now(),
             "request_hash" => sprintf("request:%s:%s", "v4", $this->getItemTestUrl("anime", $mal_id))
         ];
     }

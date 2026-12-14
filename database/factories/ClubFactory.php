@@ -9,7 +9,6 @@ use App\Enums\ClubTypeEnum;
 use App\Testing\JikanDataGenerator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use MongoDB\BSON\UTCDateTime;
 
 final class ClubFactory extends JikanModelFactory
 {
@@ -41,8 +40,8 @@ final class ClubFactory extends JikanModelFactory
             ],
             "category" => $this->faker->randomElement(["anime", "manga", "characters"]),
             "created" => $createdAt,
-            "createdAt" => new UTCDateTime(),
-            "modifiedAt" => new UTCDateTime(),
+            "createdAt" => Carbon::now(),
+            "modifiedAt" => Carbon::now(),
             "created_at" => $createdAt,
             "updated_at" => $modifiedAt,
             "name" => $this->faker->name(),
@@ -160,7 +159,7 @@ final class ClubFactory extends JikanModelFactory
             })()),
             ClubOrderByEnum::created()->value => ((function() {
                 $randomDate = $this->createRandomDateTime("-5 years");
-                return fn($i) => new UTCDateTime($randomDate->copy()->addDays($i)->getPreciseTimestamp(3));
+                return fn($i) => Carbon::createFromTimestamp((int) $randomDate->copy()->addDays($i)->getPreciseTimestamp(3));
             })()),
             default => fn($i) => $i,
         };

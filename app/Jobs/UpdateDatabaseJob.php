@@ -3,12 +3,12 @@
 namespace App\Jobs;
 
 use App\Http\HttpHelper;
+use Carbon\Carbon;
 use GuzzleHttp\Client;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
-use MongoDB\BSON\UTCDateTime;
 
 
 /**
@@ -45,7 +45,7 @@ class UpdateDatabaseJob extends Job
         $this->requestCacheTtl = HttpHelper::requestCacheExpiry($this->requestType);
     }
 
-    public function handle() : void
+    public function handle(): void
     {
 
         $response = app('GuzzleClient')
@@ -66,12 +66,12 @@ class UpdateDatabaseJob extends Job
         DB::table($this->table)
             ->where('request_hash', $this->fingerprint)
             ->update(array_merge(
-            [
-                'expiresAt' => new UTCDateTime((time()+$this->requestCacheTtl)*1000),
-                'request_hash' => $this->fingerprint
-            ],
-            json_decode($cache, true)
-        ));
+                [
+                    'expiresAt' => Carbon::createFromTimestampMsUTC((time() + $this->requestCacheTtl) * 1000),
+                    'request_hash' => $this->fingerprint
+                ],
+                json_decode($cache, true)
+            ));
 
         sleep((int) env('QUEUE_DELAY_PER_JOB', 5));
     }

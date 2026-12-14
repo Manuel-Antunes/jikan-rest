@@ -1,14 +1,18 @@
-<?php /** @noinspection PhpIllegalPsrClassPathInspection */
+<?php
+
+/** @noinspection PhpIllegalPsrClassPathInspection */
+
 namespace Tests\Integration;
+
 use App\Club;
 use App\Testing\ScoutFlush;
-use App\Testing\SyntheticMongoDbTransaction;
 use Illuminate\Support\Facades\DB;
-use Tests\TestCase;
+use Tests\Concerns\UsesSyntheticMongoDbTransaction;
+use Tests\IntegrationTestCase;
 
-class ClubControllerTest extends TestCase
+class ClubControllerTest extends IntegrationTestCase
 {
-    use SyntheticMongoDbTransaction;
+    use UsesSyntheticMongoDbTransaction;
     use ScoutFlush;
 
     public function testMain()
@@ -17,8 +21,8 @@ class ClubControllerTest extends TestCase
             "mal_id" => 1
         ]);
         $this->get('/v4/clubs/1')
-            ->seeStatusCode(200)
-            ->seeJsonStructure(['data'=>[
+            ->assertStatus(200)
+            ->assertJsonStructure(['data' => [
                 'mal_id',
                 'name',
                 'url',
@@ -40,7 +44,7 @@ class ClubControllerTest extends TestCase
         $document = $this->dummyResultsDocument('/v4/clubs/1/members', 'clubs', [
             [
                 "username" => $this->faker->userName(),
-                "url" => "https://myanimelist.net/profile/".$dummyUsername,
+                "url" => "https://myanimelist.net/profile/" . $dummyUsername,
                 "images" => [
                     "jpg" => [
                         "image_url" => "http://httpbin.org/get"
@@ -53,8 +57,8 @@ class ClubControllerTest extends TestCase
         ]);
         DB::table("clubs_members")->insert($document);
         $this->get('/v4/clubs/1/members')
-            ->seeStatusCode(200)
-            ->seeJsonStructure([
+            ->assertStatus(200)
+            ->assertJsonStructure([
                 'pagination' => [
                     'last_visible_page',
                     'has_next_page',
@@ -80,6 +84,6 @@ class ClubControllerTest extends TestCase
     {
         $this->mockJikanParserWith404RespondingUpstream();
         $this->get('/v4/clubs/1000000')
-            ->seeStatusCode(404);
+            ->assertStatus(404);
     }
 }

@@ -27,7 +27,8 @@ final class QueryCurrentAnimeSeasonHandler extends QueryAnimeSeasonHandlerBase
      */
     private function getCurrentSeason() : array
     {
-        $date = new \DateTime('now', new \DateTimeZone('Asia/Tokyo'));
+        // Carbon::now() (instead of a raw \DateTime) so the test-now pinning works in tests
+        $date = Carbon::now('Asia/Tokyo');
 
         $year = (int) $date->format('Y');
         $month = (int) $date->format('n');

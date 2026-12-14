@@ -15,13 +15,15 @@ return [
     'connections' => [
         'mongodb' => [
             'driver' => 'mongodb',
-            'dsn'=> $dsn,
-            'database' => env('DB_DATABASE', 'jikan'),
+            // MONGODB_URI/MONGODB_DATABASE are set by the test container bootstrap
+            // (bootstrap/integration.php); they take precedence over the DB_* vars.
+            'dsn' => env('MONGODB_URI', $dsn),
+            'database' => env('MONGODB_DATABASE', env('DB_DATABASE', 'jikan')),
         ]
     ],
 
     'redis' => [
-        'client' => 'predis',
+        'client' => env('REDIS_CLIENT', 'predis'),
         'default' => [
             'host' => env('REDIS_HOST', '127.0.0.1'),
             'password' => env('REDIS_PASSWORD', null),

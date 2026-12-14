@@ -1,21 +1,25 @@
-<?php /** @noinspection PhpIllegalPsrClassPathInspection */
+<?php
+
+/** @noinspection PhpIllegalPsrClassPathInspection */
+
 namespace Tests\Integration;
+
 use App\Producers;
 use App\Testing\ScoutFlush;
-use App\Testing\SyntheticMongoDbTransaction;
-use Tests\TestCase;
+use Tests\Concerns\UsesSyntheticMongoDbTransaction;
+use Tests\IntegrationTestCase;
 
-class ProducerControllerTest extends TestCase
+class ProducerControllerTest extends IntegrationTestCase
 {
-    use SyntheticMongoDbTransaction;
+    use UsesSyntheticMongoDbTransaction;
     use ScoutFlush;
 
     public function testProducersListing()
     {
         Producers::factory()->createOne();
         $this->get('/v4/producers')
-            ->seeStatusCode(200)
-            ->seeJsonStructure(['data'=>[
+            ->assertStatus(200)
+            ->assertJsonStructure(['data' => [
                 [
                     'mal_id',
                     'url',
@@ -29,5 +33,4 @@ class ProducerControllerTest extends TestCase
                 ]
             ]]);
     }
-
 }

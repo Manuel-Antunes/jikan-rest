@@ -2,7 +2,7 @@
 namespace Database\Factories;
 use App\Testing\JikanDataGenerator;
 use App\Person;
-use MongoDB\BSON\UTCDateTime;
+use Carbon\Carbon;
 
 
 class PersonFactory extends JikanModelFactory
@@ -41,8 +41,8 @@ class PersonFactory extends JikanModelFactory
             "birthday" => $this->createRandomDateTime("-80 years")->toAtomString(),
             "member_favorites" => $this->faker->randomDigitNotNull(),
             "about" => "test",
-            "createdAt" => new UTCDateTime(),
-            "modifiedAt" => new UTCDateTime(),
+            "createdAt" => Carbon::now(),
+            "modifiedAt" => Carbon::now(),
             "request_hash" => sprintf("request:%s:%s", "v4", $this->getItemTestUrl("people", $mal_id)),
             "published_manga" => [],
             "voice_acting_roles" => [],

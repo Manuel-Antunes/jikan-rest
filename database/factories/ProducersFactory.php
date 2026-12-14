@@ -5,7 +5,6 @@ namespace Database\Factories;
 use App\Producers;
 use App\Testing\JikanDataGenerator;
 use Carbon\Carbon;
-use MongoDB\BSON\UTCDateTime;
 
 class ProducersFactory extends JikanModelFactory
 {
@@ -34,10 +33,10 @@ class ProducersFactory extends JikanModelFactory
                     "title" => $this->faker->name()
                 ]
             ],
-            "createdAt" => new UTCDateTime(),
-            "modifiedAt" => new UTCDateTime(),
+            "createdAt" => Carbon::now(),
+            "modifiedAt" => Carbon::now(),
             "favorites" => 535,
-            "established" => new UTCDateTime(Carbon::now()->sub($this->faker->randomNumber(2, true) . " days")->getPreciseTimestamp(3)),
+            "established" => Carbon::createFromTimestamp((int) Carbon::now()->sub($this->faker->randomNumber(2, true) . " days")->getPreciseTimestamp(3)),
             "about" => "",
             "external_links" => [
                 [

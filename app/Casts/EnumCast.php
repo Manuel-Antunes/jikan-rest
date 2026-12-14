@@ -7,19 +7,19 @@ use Spatie\LaravelData\Casts\Cast;
 use Spatie\LaravelData\Casts\Uncastable;
 use Spatie\LaravelData\Exceptions\CannotCastEnum;
 use Spatie\LaravelData\Support\DataProperty;
+use Spatie\LaravelData\Support\Creation\CreationContext;
 use Throwable;
 
 final class EnumCast implements Cast
 {
     public function __construct(
         protected ?string $type = null
-    ) {
-    }
+    ) {}
 
     /**
      * @throws CannotCastEnum
      */
-    public function cast(DataProperty $property, mixed $value, array $context): mixed
+    public function cast(DataProperty $property, mixed $value, array $properties, CreationContext $context): mixed
     {
         $type = $this->type ?? $property->type->findAcceptedTypeForBaseType(BackedEnum::class);
 
@@ -31,7 +31,7 @@ final class EnumCast implements Cast
             /** @noinspection PhpUndefinedMethodInspection */
             return $type::from($value);
         } catch (Throwable $e) {
-            throw CannotCastEnum::create($type, $value);
+            throw CannotCastEnum::create($type, $value, $property);
         }
     }
 }

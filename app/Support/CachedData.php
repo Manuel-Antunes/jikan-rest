@@ -8,7 +8,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Traits\ForwardsCalls;
 use Illuminate\Support\Traits\Macroable;
-use MongoDB\BSON\UTCDateTime;
 
 /**
  * A class to represent cached scraper results. This is just a fancy collection which knows about
@@ -25,8 +24,7 @@ final class CachedData implements ArrayAccess
     private function __construct(
         private readonly Collection $scraperResult,
         int $cacheTtl
-    )
-    {
+    ) {
         $this->cacheTimeToLive = $cacheTtl;
     }
 
@@ -140,7 +138,7 @@ final class CachedData implements ArrayAccess
 
     private function mixedToTimestamp(mixed $modifiedAt): ?int
     {
-        if ($modifiedAt instanceof UTCDateTime) {
+        if ($modifiedAt instanceof Carbon) {
             return (int) $modifiedAt->toDateTime()->format("U");
         }
         if ($modifiedAt instanceof \DateTimeInterface) {

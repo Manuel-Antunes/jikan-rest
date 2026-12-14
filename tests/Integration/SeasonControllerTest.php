@@ -1,25 +1,28 @@
 <?php
+
 /** @noinspection PhpIllegalPsrClassPathInspection */
+
 namespace Tests\Integration;
 
 use App\Anime;
 use App\CarbonDateRange;
 use App\Testing\ScoutFlush;
-use App\Testing\SyntheticMongoDbTransaction;
+use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Illuminate\Support\Carbon;
-use Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\IntegrationTestCase;
 
 
-class SeasonControllerTest extends TestCase
+class SeasonControllerTest extends IntegrationTestCase
 {
-    use SyntheticMongoDbTransaction;
+    use UsesSyntheticMongoDbTransaction;
     use ScoutFlush;
 
-    private function continuingUrlProvider(): array
+    public static function continuingUrlProvider(): array
     {
         return [
-            "?continuing=true" => ["/v4/seasons/2024/winter?continuing=true"],
-            "?continuing" => ["/v4/seasons/2024/winter?continuing"],
+            "with_true" => ["/v4/seasons/2024/winter?continuing=true"],
+            "without_value" => ["/v4/seasons/2024/winter?continuing"],
         ];
     }
 
@@ -53,7 +56,7 @@ class SeasonControllerTest extends TestCase
 
         Carbon::setTestNow();
 
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
         $this->assertIsArray($content["data"]);
         $this->assertCount(1, $content["data"]);
     }
@@ -98,16 +101,13 @@ class SeasonControllerTest extends TestCase
         $f->create($state);
 
         $content = $this->getJsonResponse([], "/v4/seasons/2024/winter");
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
         $this->assertIsArray($content["data"]);
         $this->assertCount(2, $content["data"]);
     }
 
-    /**
-     * @return void
-     * @dataProvider continuingUrlProvider
-     */
-    public function testShouldNotFilterOutContinuingItemsFromPreviousSeasons($requestUrl)
+    #[DataProvider("continuingUrlProvider")]
+    public function testShouldNotFilterOutContinuingItemsFromPreviousSeasons(string $requestUrl)
     {
         Carbon::setTestNow(Carbon::parse("2024-01-11"));
         // an item in the future airing
@@ -133,7 +133,8 @@ class SeasonControllerTest extends TestCase
         $state["airing"] = true;
         $f->create($state);
 
-        // the continuing item
+        // the continuing item (long-running: the query only includes continuing
+        // items from previous seasons which have more than 13 episodes)
         $f = Anime::factory(1);
         $state = $f->serializeStateDefinition([
             "aired" => new CarbonDateRange(Carbon::parse("2023-10-10"), null)
@@ -141,10 +142,11 @@ class SeasonControllerTest extends TestCase
         $state["premiered"] = "Fall 2023";
         $state["status"] = "Currently Airing";
         $state["airing"] = true;
+        $state["episodes"] = 24;
         $f->create($state);
 
         $content = $this->getJsonResponse([], $requestUrl);
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
         $this->assertIsArray($content["data"]);
         $this->assertCount(3, $content["data"]);
     }
@@ -186,7 +188,7 @@ class SeasonControllerTest extends TestCase
         $f->create($state);
 
         $content = $this->getJsonResponse([], "/v4/seasons/2024/winter");
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
         $this->assertIsArray($content["data"]);
         $this->assertCount(2, $content["data"]);
     }
@@ -213,15 +215,15 @@ class SeasonControllerTest extends TestCase
         $f->create($state);
 
         $content = $this->getJsonResponse([], "/v4/seasons/now?filter=tv&continuing&page=1");
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
         $this->assertCount(1, $content["data"]);
 
         $content = $this->getJsonResponse([], "/v4/seasons/2024/summer?filter=tv&continuing&page=1");
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
         $this->assertCount(0, $content["data"]);
 
         $content = $this->getJsonResponse([], "/v4/seasons/2024/spring?filter=tv&continuing&page=1");
-        $this->seeStatusCode(200);
+        $this->assertStatus(200);
         $this->assertCount(0, $content["data"]);
         Carbon::setTestNow();
     }

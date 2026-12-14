@@ -1,7 +1,7 @@
 <?php
 namespace Database\Factories;
 use App\Testing\JikanDataGenerator;
-use MongoDB\BSON\UTCDateTime;
+use Carbon\Carbon;
 
 abstract class GenreFactory extends JikanModelFactory
 {
@@ -20,8 +20,8 @@ abstract class GenreFactory extends JikanModelFactory
             "name" => $name,
             "url" => $url,
             "count" => $this->faker->randomDigit(),
-            "createdAt" => new UTCDateTime(),
-            "modifiedAt" => new UTCDateTime(),
+            "createdAt" => Carbon::now(),
+            "modifiedAt" => Carbon::now(),
             "request_hash" => sprintf("request:%s:%s", "v4",
                 $this->getItemTestUrl("genres", $mal_id, $this->mediaType))
         ];

@@ -1,37 +1,35 @@
-<?php /** @noinspection PhpIllegalPsrClassPathInspection */
+<?php
+
+/** @noinspection PhpIllegalPsrClassPathInspection */
+
 namespace Tests;
+
 use App\Exceptions\CustomTestException;
-use App\Testing\Concerns\MakesHttpRequestsEx;
-use App\Testing\ScoutFlush;
-use App\Testing\SyntheticMongoDbTransaction;
 use App\Testing\TestExceptionsHandler;
-use Faker\Factory as FakerFactory;
 use Faker\Generator;
-use Illuminate\Container\Container;
-use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Facade;
 use Illuminate\Testing\TestResponse;
 use Jikan\MyAnimeList\MalClient;
-use Laravel\Lumen\Application;
-use Laravel\Lumen\Testing\TestCase as LumenTestCase;
-use MongoDB\BSON\UTCDateTime;
 use Spatie\Enum\Faker\FakerEnumProvider;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
+use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Carbon;
+use Tests\Concerns\UsesMakesHttpRequestsEx;
+use Illuminate\Contracts\Debug\ExceptionHandler;
 
-abstract class TestCase extends LumenTestCase
+abstract class TestCase extends BaseTestCase
 {
-    use MakesHttpRequestsEx;
+    use UsesMakesHttpRequestsEx;
     protected Generator $faker;
     protected int $maxResultsPerPage;
 
     protected function dummyScraperResultDocument(string $uri, string $mediaType, array $content, ?string $wrapKey = null): array
     {
         return [
-            "createdAt" => new UTCDateTime(),
-            "modifiedAt" => new UTCDateTime(),
+            "createdAt" => new Carbon(),
+            "modifiedAt" => new Carbon(),
             "request_hash" => "request:$mediaType:" . sha1($uri),
             ...($wrapKey !== null ? [$wrapKey => $content] : $content)
         ];
@@ -52,9 +50,9 @@ abstract class TestCase extends LumenTestCase
 
     protected function givenDummyCharactersStaffData($uri, $mediaType)
     {
-        DB::table($mediaType === "anime" ? $mediaType."_characters_staff" : $mediaType."_characters")->insert([
-            "createdAt" => new UTCDateTime(),
-            "modifiedAt" => new UTCDateTime(),
+        DB::table($mediaType === "anime" ? $mediaType . "_characters_staff" : $mediaType . "_characters")->insert([
+            "createdAt" => new Carbon(),
+            "modifiedAt" => new Carbon(),
             "request_hash" => "request:$mediaType:" . sha1($uri),
             "characters" => [
                 [
@@ -121,74 +119,37 @@ abstract class TestCase extends LumenTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->faker = FakerFactory::create();
+        $this->faker = fake();
         $this->faker->addProvider(new FakerEnumProvider($this->faker));
-        $this->maxResultsPerPage = env("MAX_RESULTS_PER_PAGE", 25);
-    }
-
-    /**
-     * Creates the application.
-     *
-     * @return \Laravel\Lumen\Application
-     */
-    public function createApplication()
-    {
-        /**
-         * @var Application $app
-         */
-        $app = require __DIR__.'/../bootstrap/app.php';
+        $this->app->register(TestServiceProvider::class);
         // a http client which fails the tests if requests are leaking to MAL.
         $mockHttpClient = \Mockery::mock(HttpClientInterface::class);
         /** @noinspection PhpParamsInspection */
         $mockHttpClient->allows()
             ->request(\Mockery::any(), \Mockery::any(), \Mockery::any())
             ->andThrow(new CustomTestException("Http Request to MAL server was attempted during testing. By default we throw this exception to indicate a buggy test."));
-        $jikan = new \Jikan\MyAnimeList\MalClient($mockHttpClient);
-        $app->instance('JikanParser', $jikan);
-        $app->singleton(ExceptionHandler::class, TestExceptionsHandler::class);
-        $database = env('DB_DATABASE', 'jikan_tests');
-        $app['config']->set('database.connections.mongodb.database', $database === 'jikan' ? 'jikan_tests' : $database);
-        $app['config']->set('jikan.micro_caching_enabled', false);
-        $app->register(TestServiceProvider::class);
-        Container::setInstance($app);
-        /** @noinspection PhpParamsInspection */
-        Facade::setFacadeApplication($app);
-
-        return $app;
+        $jikan = new MalClient($mockHttpClient);
+        $this->app->instance('JikanParser', $jikan);
+        $this->app->singleton(ExceptionHandler::class, TestExceptionsHandler::class);
+        $this->maxResultsPerPage = env("MAX_RESULTS_PER_PAGE", 25);
     }
 
-    protected function setUpTraits()
-    {
-        parent::setUpTraits();
-        $uses = array_flip(class_uses_recursive(get_class($this)));
 
-        // we want to empty the search index
-        if (isset($uses[ScoutFlush::class])) {
-            /** @noinspection PhpUndefinedMethodInspection */
-            $this->runScoutFlush();
-        }
 
-        if (isset($uses[SyntheticMongoDbTransaction::class])) {
-            /** @noinspection PhpUndefinedMethodInspection */
-            $this->beginDatabaseTransaction();
-        }
-    }
 
     public function assertPaginationData(int $expectedCount, ?int $expectedTotal = null, ?int $perPage = null): TestResponse
     {
-        if (is_null($expectedTotal))
-        {
+        if (is_null($expectedTotal)) {
             $expectedTotal = $expectedCount;
         }
 
-        if (is_null($perPage))
-        {
+        if (is_null($perPage)) {
             $perPage = $this->maxResultsPerPage;
         }
 
-        $this->response->assertJsonPath("pagination.items.count", $expectedCount);
-        $this->response->assertJsonPath("pagination.items.total", $expectedTotal);
-        return $this->response->assertJsonPath("pagination.items.per_page", $perPage);
+        $this->lastResponse->assertJsonPath("pagination.items.count", $expectedCount);
+        $this->lastResponse->assertJsonPath("pagination.items.total", $expectedTotal);
+        return $this->lastResponse->assertJsonPath("pagination.items.per_page", $perPage);
     }
 
     public function assertCollectionsStrictlyEqual(Collection $expectedItems, Collection $actualItems): void
@@ -202,7 +163,7 @@ abstract class TestCase extends LumenTestCase
         $httpClient = \Mockery::mock(HttpClientInterface::class);
         $response = \Mockery::mock(ResponseInterface::class);
         /** @noinspection PhpParamsInspection */
-        $httpClient->allows()->request(\Mockery::any(), \Mockery::any(), \Mockery::any())->andReturn($response);
+        $httpClient->shouldReceive("request")->with(\Mockery::any(), \Mockery::any(), \Mockery::any())->andReturn($response);
         $response->allows([
             "getStatusCode" => 404,
             "getHeaders" => [],

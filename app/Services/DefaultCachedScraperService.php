@@ -12,7 +12,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Jikan\MyAnimeList\MalClient;
 use JMS\Serializer\SerializerInterface;
-use MongoDB\BSON\UTCDateTime;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
@@ -24,9 +23,7 @@ final class DefaultCachedScraperService implements CachedScraperService
         private readonly Repository $repository,
         private readonly MalClient $jikan,
         private readonly SerializerInterface $serializer,
-    )
-    {
-    }
+    ) {}
 
     /**
      * Finds cached scraper results by cacheKey, if not found scrapes them from MAL via the provided callback.
@@ -92,8 +89,7 @@ final class DefaultCachedScraperService implements CachedScraperService
 
             if ($results->isEmpty()) {
                 $this->repository->insert($response);
-            }
-            else if ($results->isExpired()) {
+            } else if ($results->isExpired()) {
                 $this->repository->where($key, $val)->update($response);
             }
 
@@ -117,21 +113,21 @@ final class DefaultCachedScraperService implements CachedScraperService
         if (!$dbResults->isEmpty()) {
             $item = $dbResults->first();
             return $this->dbRecordToCachedData($item);
-        }
-        else {
+        } else {
             $item = collect();
         }
 
         return CachedData::from($item);
     }
 
-    private function dbRecordToCachedData(JikanApiModel|array $item): CachedData
+    private function dbRecordToCachedData(array|object $item): CachedData
     {
         if ($item instanceof JikanApiModel) {
             return CachedData::fromModel($item);
         }
 
-        return CachedData::fromArray($item);
+        // document repository records come back as stdClass documents
+        return CachedData::fromArray(is_object($item) ? (array) $item : $item);
     }
 
     private function raiseNotFoundIfEmpty(CachedData $results)
@@ -154,8 +150,7 @@ final class DefaultCachedScraperService implements CachedScraperService
 
         if ($results->isEmpty()) {
             $this->repository->insert($response);
-        }
-        else if ($results->isExpired()) {
+        } else if ($results->isExpired()) {
             $this->repository->queryByMalId($id)->update($response);
         }
 
@@ -187,14 +182,14 @@ final class DefaultCachedScraperService implements CachedScraperService
         if ($resultsEmpty) {
             $meta = [
                 // Using Carbon here for testability
-                'createdAt' => new UTCDateTime(Carbon::now()->getPreciseTimestamp(3)),
+                'createdAt' => Carbon::now(),
                 'request_hash' => $cacheKey
             ];
         }
 
         // Update `modifiedAt` meta
         // Using Carbon here for testability
-        $meta['modifiedAt'] = new UTCDateTime(Carbon::now()->getPreciseTimestamp(3));
+        $meta['modifiedAt'] = Carbon::now();
 
         // join meta data with response
         return $meta + $scraperResponse;

@@ -70,9 +70,15 @@ class HttpHelper
 
     public static function getRouteName(Request $request) : string
     {
-        $route = explode('\\', $request->route()[1]['uses'] ?? 'App\Undefined');
+        $action = $request->route()?->getActionName();
 
-        return end($route);
+        if (!is_string($action) || $action === '' || str_contains($action, 'Closure')) {
+            return 'App\Undefined';
+        }
+
+        $parts = explode('\\', $action);
+
+        return end($parts);
     }
 
     public static function getRequestUriHash(Request $request) : string

@@ -3,24 +3,20 @@
 namespace App\Providers;
 
 use App\Events\SourceHeartbeatEvent;
+use App\Listeners\SourceHeartbeatListener;
 use Illuminate\Support\Facades\Storage;
-use Laravel\Lumen\Providers\EventServiceProvider as ServiceProvider;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\ServiceProvider;
 
 class SourceHeartbeatProvider extends ServiceProvider
 {
 
     const BAD_HEALTH_STATUSES = [403, 500, 501, 502, 503, 504, 505];
 
-    /**
-     * The event listener mappings for the application.
-     *
-     * @var array
-     */
-    protected $listen = [
-        'App\Events\SourceHeartbeatEvent' => [
-            'App\Listeners\SourceHeartbeatListener',
-        ],
-    ];
+    public function boot(): void
+    {
+        Event::listen(SourceHeartbeatEvent::class, SourceHeartbeatListener::class);
+    }
 
     public static function isFailoverEnabled() : bool
     {

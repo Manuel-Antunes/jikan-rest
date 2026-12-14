@@ -2,6 +2,7 @@
 
 namespace Tests\Unit;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 final class JikanApiSearchableModelFixture extends \App\JikanApiSearchableModel
@@ -21,7 +22,7 @@ final class JikanApiSearchableModelFixture extends \App\JikanApiSearchableModel
 
 final class JikanApiSearchableModelTest extends TestCase
 {
-    public function titleFieldDataProvider()
+    public static function titleFieldDataProvider()
     {
         return [
             ["name"],
@@ -30,9 +31,7 @@ final class JikanApiSearchableModelTest extends TestCase
         ];
     }
 
-    /**
-     * @dataProvider titleFieldDataProvider
-     */
+    #[DataProvider("titleFieldDataProvider")]
     public function testGetCollectionSchemaShouldReturnSortableTitleFieldInSchemaConfig($titleAttributeNameFixture)
     {
         $fixture = new JikanApiSearchableModelFixture();

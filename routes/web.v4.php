@@ -1,7 +1,9 @@
 <?php
 
+use Illuminate\Support\Facades\Route;
 
-$router->get('/', function () use ($router) {
+
+Route::get('/', function () {
     return response()->json([
         'author_url' => 'https://github.com/irfan-dahir',
         'discord_url' => 'http://discord.jikan.moe',
@@ -22,555 +24,249 @@ $router->get('/', function () use ($router) {
     ]);
 });
 
-$router->get('/anime', [
-    'uses' => 'SearchController@anime'
-]);
+Route::get('/anime', 'SearchController@anime');
 
-$router->group(
-    [
-        'prefix' => 'anime/{id:[0-9]+}'
-    ],
-    function () use ($router) {
-        $router->get('/', [
-            'uses' => 'AnimeController@main'
+Route::prefix('anime/{id}')
+    ->whereNumber('id')
+    ->group(function () {
+        Route::get('/', 'AnimeController@main');
+        Route::get('/full', 'AnimeController@full');
+        Route::get('/characters', 'AnimeController@characters');
+        Route::get('/staff', 'AnimeController@staff');
+        Route::get('/episodes', 'AnimeController@episodes');
+
+        Route::get('/episodes/{episodeId}', 'AnimeController@episode')
+            ->whereNumber('episodeId');
+
+        Route::get('/news', 'AnimeController@news');
+        Route::get('/forum', 'AnimeController@forum');
+        Route::get('/videos', 'AnimeController@videos');
+        Route::get('/videos/episodes', 'AnimeController@videosEpisodes');
+        Route::get('/pictures', 'AnimeController@pictures');
+        Route::get('/statistics', 'AnimeController@stats');
+        Route::get('/moreinfo', 'AnimeController@moreInfo');
+        Route::get('/recommendations', 'AnimeController@recommendations');
+        Route::get('/userupdates', 'AnimeController@userupdates');
+        Route::get('/reviews', 'AnimeController@reviews');
+        Route::get('/relations', 'AnimeController@relations');
+        Route::get('/themes', 'AnimeController@themes');
+        Route::get('/external', 'AnimeController@external');
+        Route::get('/streaming', 'AnimeController@streaming');
+    });
+
+Route::get('/manga', 'SearchController@manga');
+
+Route::prefix('manga/{id}')
+    ->whereNumber('id')
+    ->group(function () {
+        Route::get('/', 'MangaController@main');
+        Route::get('/full', 'MangaController@full');
+        Route::get('/characters', 'MangaController@characters');
+        Route::get('/news', 'MangaController@news');
+        Route::get('/forum', 'MangaController@forum');
+        Route::get('/pictures', 'MangaController@pictures');
+        Route::get('/statistics', 'MangaController@stats');
+        Route::get('/moreinfo', 'MangaController@moreInfo');
+        Route::get('/recommendations', 'MangaController@recommendations');
+        Route::get('/userupdates', 'MangaController@userupdates');
+        Route::get('/reviews', 'MangaController@reviews');
+        Route::get('/relations', 'MangaController@relations');
+        Route::get('/external', 'MangaController@external');
+    });
+
+Route::get('/characters', 'SearchController@character');
+
+Route::prefix('characters/{id}')
+    ->whereNumber('id')
+    ->group(function () {
+        Route::get('/', 'CharacterController@main');
+        Route::get('/full', 'CharacterController@full');
+        Route::get('/anime', 'CharacterController@anime');
+        Route::get('/voices', 'CharacterController@voices');
+        Route::get('/manga', 'CharacterController@manga');
+        Route::get('/pictures', 'CharacterController@pictures');
+    });
+
+Route::get('/people', 'SearchController@people');
+
+Route::prefix('people/{id}')
+    ->whereNumber('id')
+    ->group(function () {
+        Route::get('/', 'PersonController@main');
+        Route::get('/full', 'PersonController@full');
+        Route::get('/anime', 'PersonController@anime');
+        Route::get('/voices', 'PersonController@voices');
+        Route::get('/manga', 'PersonController@manga');
+        Route::get('/pictures', 'PersonController@pictures');
+    });
+
+
+Route::prefix('seasons')->group(function () {
+    Route::get('/', 'SeasonController@archive');
+    Route::get('/now', 'SeasonController@now');
+    Route::get('/upcoming', 'SeasonController@later');
+
+    Route::get('/{year}/{season}', 'SeasonController@main')
+        ->where([
+            'year' => '[0-9]{4}',
+            'season' => '[A-Za-z]+',
         ]);
+});
 
-        $router->get('/full', [
-            'uses' => 'AnimeController@full'
-        ]);
+Route::get('schedules/{filter?}', 'ScheduleController@main')
+    ->where('filter', '[A-Za-z]+');
 
-        $router->get('/characters', [
-            'uses' => 'AnimeController@characters'
-        ]);
+Route::get('/producers', 'SearchController@producers');
 
-        $router->get('/staff', [
-            'uses' => 'AnimeController@staff'
-        ]);
+Route::prefix('producers')->group(function () {
+    Route::get('/', 'SearchController@producers');
 
-        $router->get('/episodes', [
-            'uses' => 'AnimeController@episodes'
-        ]);
+    Route::prefix('{id}')
+        ->whereNumber('id')
+        ->group(function () {
+            Route::get('/', 'ProducerController@main');
+            Route::get('/full', 'ProducerController@full');
+            Route::get('/external', 'ProducerController@external');
+        });
+});
 
-        $router->get('/episodes/{episodeId:[0-9]+}', [
-            'uses' => 'AnimeController@episode'
-        ]);
-
-        $router->get('/news', [
-            'uses' => 'AnimeController@news'
-        ]);
-
-        $router->get('/forum', [
-            'uses' => 'AnimeController@forum'
-        ]);
-
-        $router->get('/videos', [
-            'uses' => 'AnimeController@videos'
-        ]);
-
-        $router->get('/videos/episodes', [
-            'uses' => 'AnimeController@videosEpisodes'
-        ]);
-
-        $router->get('/pictures', [
-            'uses' => 'AnimeController@pictures'
-        ]);
-
-        $router->get('/statistics', [
-            'uses' => 'AnimeController@stats'
-        ]);
-
-        $router->get('/moreinfo', [
-            'uses' => 'AnimeController@moreInfo'
-        ]);
-
-        $router->get('/recommendations', [
-            'uses' => 'AnimeController@recommendations'
-        ]);
-
-        $router->get('/userupdates', [
-            'uses' => 'AnimeController@userupdates'
-        ]);
-
-        $router->get('/reviews', [
-            'uses' => 'AnimeController@reviews'
-        ]);
-
-        $router->get('/relations', [
-            'uses' => 'AnimeController@relations'
-        ]);
-
-        $router->get('/themes', [
-            'uses' => 'AnimeController@themes'
-        ]);
-
-        $router->get('/external', [
-            'uses' => 'AnimeController@external'
-        ]);
-
-        $router->get('/streaming', [
-            'uses' => 'AnimeController@streaming'
-        ]);
-    }
-);
-
-$router->get('/manga', [
-    'uses' => 'SearchController@manga'
-]);
-
-$router->group(
-    [
-        'prefix' => 'manga/{id:[0-9]+}'
-    ],
-    function () use ($router) {
-        $router->get('/', [
-            'uses' => 'MangaController@main'
-        ]);
-
-        $router->get('/full', [
-            'uses' => 'MangaController@full'
-        ]);
-
-        $router->get('/characters', [
-            'uses' => 'MangaController@characters'
-        ]);
-
-        $router->get('/news', [
-            'uses' => 'MangaController@news'
-        ]);
-
-        $router->get('/forum', [
-            'uses' => 'MangaController@forum'
-        ]);
-
-        $router->get('/pictures', [
-            'uses' => 'MangaController@pictures'
-        ]);
-
-        $router->get('/statistics', [
-            'uses' => 'MangaController@stats'
-        ]);
-
-        $router->get('/moreinfo', [
-            'uses' => 'MangaController@moreInfo'
-        ]);
-
-        $router->get('/recommendations', [
-            'uses' => 'MangaController@recommendations'
-        ]);
-
-        $router->get('/userupdates', [
-            'uses' => 'MangaController@userupdates'
-        ]);
-
-        $router->get('/reviews', [
-            'uses' => 'MangaController@reviews'
-        ]);
-
-        $router->get('/relations', [
-            'uses' => 'MangaController@relations'
-        ]);
-
-        $router->get('/external', [
-            'uses' => 'MangaController@external'
-        ]);
-    }
-);
-
-$router->get('/characters', [
-    'uses' => 'SearchController@character'
-]);
-
-$router->group(
-    [
-        'prefix' => 'characters/{id:[0-9]+}'
-    ],
-    function () use ($router) {
-        $router->get('/', [
-            'uses' => 'CharacterController@main'
-        ]);
-
-        $router->get('/full', [
-            'uses' => 'CharacterController@full'
-        ]);
-
-        $router->get('/anime', [
-            'uses' => 'CharacterController@anime'
-        ]);
-
-        $router->get('/voices', [
-            'uses' => 'CharacterController@voices'
-        ]);
-
-        $router->get('/manga', [
-            'uses' => 'CharacterController@manga'
-        ]);
-
-        $router->get('/pictures', [
-            'uses' => 'CharacterController@pictures'
-        ]);
-    }
-);
-
-$router->get('/people', [
-    'uses' => 'SearchController@people'
-]);
-$router->group(
-    [
-        'prefix' => 'people/{id:[0-9]+}'
-    ],
-    function () use ($router) {
-        $router->get('/', [
-            'uses' => 'PersonController@main'
-        ]);
-
-        $router->get('/full', [
-            'uses' => 'PersonController@full'
-        ]);
-
-        $router->get('/anime', [
-            'uses' => 'PersonController@anime'
-        ]);
-
-        $router->get('/voices', [
-            'uses' => 'PersonController@voices'
-        ]);
-
-        $router->get('/manga', [
-            'uses' => 'PersonController@manga'
-        ]);
-
-        $router->get('/pictures', [
-            'uses' => 'PersonController@pictures'
-        ]);
-    }
-);
-
-
-$router->group(
-    [
-        'prefix' => 'seasons'
-    ],
-    function () use ($router) {
-        $router->get('/', [
-            'uses' => 'SeasonController@archive'
-        ]);
-
-        $router->get('/now', [
-            'uses' => 'SeasonController@now'
-        ]);
-
-        $router->get('/upcoming', [
-            'uses' => 'SeasonController@later'
-        ]);
-
-        $router->get('/{year:[0-9]{4}}/{season:[A-Za-z]+}', [
-            'uses' => 'SeasonController@main'
-        ]);
-    }
-);
-
-$router->get('schedules[/{filter:[A-Za-z]+}]', [
-    'uses' => 'ScheduleController@main'
-]);
-
-$router->group(
-    [
-        'prefix' => 'producers'
-    ],
-    function() use ($router) {
-        $router->get('/', [
-            'uses' => 'SearchController@producers',
-        ]);
-
-        $router->get('/{id:[0-9]+}', [
-            'uses' => 'ProducerController@main'
-        ]);
-    }
-);
-
-$router->get('/producers', [
-    'uses' => 'SearchController@producers'
-]);
-
-$router->group(
-    [
-        'prefix' => 'producers/{id:[0-9]+}'
-    ],
-    function () use ($router) {
-        $router->get('/', [
-            'uses' => 'ProducerController@main'
-        ]);
-
-        $router->get('/full', [
-            'uses' => 'ProducerController@full'
-        ]);
-
-        $router->get('/external', [
-            'uses' => 'ProducerController@external'
-        ]);
-    }
-);
-
-$router->group(
-    [
-        'prefix' => 'magazines'
-    ],
-    function() use ($router) {
-        $router->get('/', [
+Route::prefix('magazines')->group(
+    function () {
+        Route::get('/', [
             'uses' => 'MagazineController@main',
         ]);
     }
 );
 
 
-$router->group(
-    [
-        'prefix' => 'users'
-    ],
-    function () use ($router) {
-        $router->get('/', [
-            'uses' => 'SearchController@users'
-        ]);
+Route::prefix('users')->group(function () {
+    Route::get('/', 'SearchController@users');
+    Route::get('/recentlyonline', 'UserController@recentlyOnline');
+    Route::get('/userbyid/{id}', 'SearchController@userById')
+        ->whereNumber('id');
 
-        $router->get('/recentlyonline', [
-            'uses' => 'UserController@recentlyOnline'
-        ]);
+    Route::prefix('{username}')
+        ->where(['username' => '[\w\-]+'])
+        ->group(function () {
+            Route::get('/', 'UserController@profile');
+            Route::get('/full', 'UserController@full');
+            Route::get('/statistics', 'UserController@statistics');
+            Route::get('/favorites', 'UserController@favorites');
+            Route::get('/userupdates', 'UserController@userupdates');
+            Route::get('/about', 'UserController@about');
 
-        $router->get('/userbyid/{id:[0-9]+}', [
-            'uses' => 'SearchController@userById'
-        ]);
+            Route::get('/history/{type?}', 'UserController@history')
+                ->where('type', '[A-Za-z]+');
 
-        $router->group(
-            [
-                'prefix' => '/{username:[\w\-]+}'
-            ],
-            function () use ($router) {
-                $router->get('/', [
-                    'uses' => 'UserController@profile'
-                ]);
+            Route::get('/friends', 'UserController@friends');
 
-                $router->get('/full', [
-                    'uses' => 'UserController@full'
-                ]);
+            if (env('DISABLE_USER_LISTS') === false) {
+                Route::get('/animelist/{status?}', 'UserController@animelist')
+                    ->where('status', '[A-Za-z]+');
 
-                $router->get('/statistics', [
-                    'uses' => 'UserController@statistics'
-                ]);
-
-                $router->get('/favorites', [
-                    'uses' => 'UserController@favorites'
-                ]);
-
-                $router->get('/userupdates', [
-                    'uses' => 'UserController@userupdates'
-                ]);
-
-                $router->get('/about', [
-                    'uses' => 'UserController@about'
-                ]);
-
-                $router->get('/history[/{type:[A-Za-z]+}]', [
-                    'uses' => 'UserController@history'
-                ]);
-
-                $router->get('/friends', [
-                    'uses' => 'UserController@friends'
-                ]);
-
-                if (env('DISABLE_USER_LISTS') === false) {
-                    $router->get('/animelist[/{status:[A-Za-z]+}]', [
-                        'uses' => 'UserController@animelist'
-                    ]);
-
-                    $router->get('/mangalist[/{status:[A-Za-z]+}]', [
-                        'uses' => 'UserController@mangalist'
-                    ]);
-                }
-
-                $router->get('/recommendations', [
-                    'uses' => 'UserController@recommendations'
-                ]);
-
-                $router->get('/reviews', [
-                    'uses' => 'UserController@reviews'
-                ]);
-
-                $router->get('/clubs', [
-                    'uses' => 'UserController@clubs'
-                ]);
-
-                $router->get('/external', [
-                    'uses' => 'UserController@external'
-                ]);
+                Route::get('/mangalist/{status?}', 'UserController@mangalist')
+                    ->where('status', '[A-Za-z]+');
             }
-        );
+
+            Route::get('/recommendations', 'UserController@recommendations');
+            Route::get('/reviews', 'UserController@reviews');
+            Route::get('/clubs', 'UserController@clubs');
+            Route::get('/external', 'UserController@external');
+        });
+});
+
+Route::prefix('genres')->group(
+    function () {
+
+        Route::get('/anime', 'GenreController@anime');
+
+        Route::get('/manga', 'GenreController@manga');
     }
 );
 
-$router->group(
-    [
-        'prefix' => 'genres'
-    ],
-    function () use ($router) {
+Route::prefix('top')->group(
+    function () {
+        Route::get('/anime', 'TopController@anime');
 
-        $router->get('/anime', [
-            'uses' => 'GenreController@anime'
-        ]);
+        Route::get('/manga', 'TopController@manga');
 
-        $router->get('/manga', [
-            'uses' => 'GenreController@manga'
-        ]);
+        Route::get('/characters', 'TopController@characters');
+
+        Route::get('/people', 'TopController@people');
+
+        Route::get('/reviews', 'TopController@reviews');
     }
 );
 
-$router->group(
-    [
-        'prefix' => 'top'
-    ],
-    function () use ($router) {
-        $router->get('/anime', [
-            'uses' => 'TopController@anime'
-        ]);
+Route::get('/clubs', 'SearchController@clubs');
 
-        $router->get('/manga', [
-            'uses' => 'TopController@manga'
-        ]);
+Route::prefix('clubs/{id}')
+    ->whereNumber('id')
+    ->group(function () {
+        Route::get('/', 'ClubController@main');
+        Route::get('/members', 'ClubController@members');
+        Route::get('/staff', 'ClubController@staff');
+        Route::get('/relations', 'ClubController@relations');
+    });
 
-        $router->get('/characters', [
-            'uses' => 'TopController@characters'
-        ]);
+Route::prefix('reviews')->group(
+    function () {
 
-        $router->get('/people', [
-            'uses' => 'TopController@people'
-        ]);
+        Route::get('/anime', 'ReviewsController@anime');
 
-        $router->get('/reviews', [
-            'uses' => 'TopController@reviews'
-        ]);
+        Route::get('/manga', 'ReviewsController@manga');
     }
 );
 
-$router->get('/clubs', [
-    'uses' => 'SearchController@clubs'
-]);
+Route::prefix('recommendations')->group(
+    function () {
+        Route::get('/anime', 'RecommendationsController@anime');
 
-$router->group(
-    [
-        'prefix' => 'clubs'
-    ],
-    function () use ($router) {
-
-        $router->get('/{id:[0-9]+}', [
-            'uses' => 'ClubController@main'
-        ]);
-
-        $router->get('/{id:[0-9]+}/members', [
-            'uses' => 'ClubController@members'
-        ]);
-
-        $router->get('/{id:[0-9]+}/staff', [
-            'uses' => 'ClubController@staff'
-        ]);
-
-        $router->get('/{id:[0-9]+}/relations', [
-            'uses' => 'ClubController@relations'
-        ]);
+        Route::get('/manga', 'RecommendationsController@manga');
     }
 );
 
-$router->group(
-    [
-        'prefix' => 'reviews'
-    ],
-    function () use ($router) {
+Route::prefix('watch')->group(
+    function () {
+        Route::get('/episodes', 'WatchController@recentEpisodes');
 
-        $router->get('/anime', [
-            'uses' => 'ReviewsController@anime'
-        ]);
+        Route::get('/episodes/popular', 'WatchController@popularEpisodes');
 
-        $router->get('/manga', [
-            'uses' => 'ReviewsController@manga'
-        ]);
+        Route::get('/promos', 'WatchController@recentPromos');
+
+        Route::get('/promos/popular', 'WatchController@popularPromos');
     }
 );
 
-$router->group(
-    [
-        'prefix' => 'recommendations'
-    ],
-    function () use ($router) {
-        $router->get('/anime', [
-            'uses' => 'RecommendationsController@anime'
-        ]);
-
-        $router->get('/manga', [
-            'uses' => 'RecommendationsController@manga'
-        ]);
-    }
-);
-
-$router->group(
-    [
-        'prefix' => 'watch'
-    ],
-    function () use ($router) {
-        $router->get('/episodes', [
-            'uses' => 'WatchController@recentEpisodes'
-        ]);
-
-        $router->get('/episodes/popular', [
-            'uses' => 'WatchController@popularEpisodes'
-        ]);
-
-        $router->get('/promos', [
-            'uses' => 'WatchController@recentPromos'
-        ]);
-
-        $router->get('/promos/popular', [
-            'uses' => 'WatchController@popularPromos'
-        ]);
-    }
-);
-
-$router->group(
-    [
-        'prefix' => 'random'
-    ],
-    function() use ($router) {
-        $router->get('/anime', [
+Route::prefix('random')->group(
+    function () {
+        Route::get('/anime', [
             'uses' => 'RandomController@anime',
         ]);
 
-        $router->get('/manga', [
+        Route::get('/manga', [
             'uses' => 'RandomController@manga',
         ]);
 
-        $router->get('/characters', [
+        Route::get('/characters', [
             'uses' => 'RandomController@characters',
         ]);
 
-        $router->get('/people', [
+        Route::get('/people', [
             'uses' => 'RandomController@people',
         ]);
 
-        $router->get('/users', [
+        Route::get('/users', [
             'uses' => 'RandomController@users',
         ]);
     }
 );
 
 
-$router->group(
-    [
-        'prefix' => 'insights'
-    ],
-    function() use ($router) {
-        $router->get('/', [
-            'uses' => 'InsightsController@main'
-        ]);
+Route::prefix('insights')->group(
+    function () {
+        Route::get('/', 'InsightsController@main');
 
-        $router->get('/trends', [
-            'uses' => 'InsightsController@trends'
-        ]);
+        Route::get('/trends', 'InsightsController@trends');
     }
 );

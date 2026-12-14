@@ -50,7 +50,6 @@ use App\Support\JikanConfig;
 use App\Support\JikanUnitOfWork;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Http\JsonResponse;
-use Laravel\Lumen\Application;
 use Illuminate\Http\Response;
 use Illuminate\Support\Env;
 use Illuminate\Support\ServiceProvider;
@@ -69,6 +68,14 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->registerMacros();
+
+        if (env('REPORTING') && strtolower((string) env('REPORTING_DRIVER')) === 'sentry') {
+            \Sentry\configureScope(function (\Sentry\State\Scope $scope): void {
+                $scope->setTag('rest.jikan.version', env('APP_VERSION'));
+                $scope->setTag('parser.jikan.version', JIKAN_PARSER_VERSION);
+            });
+        }
+
         // the registration of request handlers should happen after the load of all service providers.
         $this->registerRequestHandlers();
     }
@@ -96,6 +103,22 @@ class AppServiceProvider extends ServiceProvider
             $this->app->singleton(\App\Services\TypesenseCollectionDescriptor::class);
         }
         $this->registerModelRepositories();
+        $this->registerJikanBindings();
+        $this->app->singleton(\Illuminate\Contracts\Debug\ExceptionHandler::class, \App\Exceptions\Handler::class);
+    }
+
+    /**
+     * The Jikan HTTP client, parser and serializer bindings the Lumen bootstrap used to
+     * create by hand. The parser and serializer are shared instances, as before.
+     */
+    private function registerJikanBindings(): void
+    {
+        $httpClient = \Symfony\Component\HttpClient\HttpClient::create([
+            'timeout' => env('SOURCE_TIMEOUT', 1)
+        ]);
+        $this->app->instance('HttpClient', $httpClient);
+        $this->app->instance('JikanParser', new MalClient($httpClient));
+        $this->app->instance('SerializerV4', SerializerFactory::createV4());
     }
 
     private function getSearchService(Repository $repository): SearchService
@@ -163,7 +186,7 @@ class AppServiceProvider extends ServiceProvider
          */
         $this->app->when(DefaultMediator::class)
             ->needs(RequestHandler::class)
-            ->give(function (Application $app) {
+            ->give(function ($app) {
                 /**
                  * @var UnitOfWork $unitOfWorkInstance
                  */

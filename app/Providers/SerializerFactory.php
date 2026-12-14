@@ -10,7 +10,7 @@ use JMS\Serializer\Handler\HandlerRegistry;
 use JMS\Serializer\SerializationContext;
 use JMS\Serializer\Serializer;
 use JMS\Serializer\SerializerBuilder;
-use MongoDB\BSON\UTCDateTime;
+use Carbon\Carbon;
 
 class SerializerFactory
 {
@@ -50,9 +50,9 @@ class SerializerFactory
 
                     $registry->registerHandler(
                         GraphNavigatorInterface::DIRECTION_SERIALIZATION,
-                        UTCDateTime::class,
+                        Carbon::class,
                         'json',
-                        self::convertBsonDateTime(...)
+                        self::convertCarbon(...)
                     );
                 }
             )
@@ -84,9 +84,9 @@ class SerializerFactory
     private static function convertDateRange($visitor, DateRange $obj, array $type): array
     {
         return [
-            // todo: update the storage method of dates from string to UTCDateTime BSON object.
-            // 'from'   => $obj->getFrom() ? new UTCDateTime($obj->getFrom()->getTimestamp()) : null,
-            // 'to'     => $obj->getUntil() ? new UTCDateTime($obj->getUntil()->getTimestamp()) : null,
+            // todo: update the storage method of dates from string to Carbon BSON object.
+            // 'from'   => $obj->getFrom() ? Carbon::now(utc) : null,
+            // 'to'     => $obj->getUntil() ? Carbon::now(utc) : null,
             'from'   => $obj->getFrom() ? $obj->getFrom()->format(DATE_ATOM) : null,
             'to'     => $obj->getUntil() ? $obj->getUntil()->format(DATE_ATOM) : null,
             'prop'   => [
@@ -111,9 +111,9 @@ class SerializerFactory
         $to = $obj->getUntil();
 
         return [
-            // todo: update the storage method of dates from string to UTCDateTime BSON object.
-            // 'from'   => $from !== null ? new UTCDateTime($from->getTimestamp()) : null,
-            // 'to'     => $to !== null ? new UTCDateTime($to->getTimestamp()) : null,
+            // todo: update the storage method of dates from string to Carbon BSON object.
+            // 'from'   => $from ? Carbon::now(utc) : null,
+            // 'to'     => $to ? Carbon::now(utc) : null,
             'from' => $from?->toAtomString(),
             'to' => $to?->toAtomString(),
             'prop'   => [
@@ -137,8 +137,8 @@ class SerializerFactory
         return $obj ? $obj->format(DATE_ATOM) : null;
     }
 
-    private static function convertBsonDateTime($visitor, UTCDateTime $obj, array $type, SerializationContext $context): string
+    private static function convertCarbon($visitor, Carbon $obj, array $type, SerializationContext $context): string
     {
-        return $obj->toDateTime()->format(DATE_ATOM);
+        return $obj->format(DATE_ATOM);
     }
 }

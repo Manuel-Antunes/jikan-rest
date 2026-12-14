@@ -12,7 +12,6 @@ use Illuminate\Contracts\Database\Query\Builder as EloquentBuilder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Laravel\Scout\Builder as ScoutBuilder;
-use MongoDB\BSON\UTCDateTime;
 
 /**
  * @implements Repository<Anime>
@@ -21,7 +20,7 @@ final class DefaultAnimeRepository extends DatabaseRepository implements AnimeRe
 {
     public function __construct()
     {
-        parent::__construct(fn () => Anime::query(), fn ($x, $y) => Anime::search($x, $y));
+        parent::__construct(fn() => Anime::query(), fn($x, $y) => Anime::search($x, $y));
     }
 
     public function getTopAiringItems(): EloquentBuilder|ScoutBuilder
@@ -87,23 +86,21 @@ final class DefaultAnimeRepository extends DatabaseRepository implements AnimeRe
 
     public function getCurrentlyAiring(
         ?AnimeScheduleFilterEnum $filter = null
-    ): EloquentBuilder
-    {
+    ): EloquentBuilder {
         /*
          * all have status as currently airing
          * all have premiered, but they're not necessarily the current season or year
          * all have aired date, but they're not necessarily the current date/season
          */
         $queryable = $this->queryable(true)
-                          ->orderBy("members")
-                          ->where("type", AnimeTypeEnum::tv()->label)
-                          ->where("status", AnimeStatusEnum::airing()->label);
+            ->orderBy("members")
+            ->where("type", AnimeTypeEnum::tv()->label)
+            ->where("status", AnimeStatusEnum::airing()->label);
 
         if (!is_null($filter)) {
             if ($filter->isWeekDay()) {
                 $queryable = $queryable->where("broadcast", "like", "{$filter->label}%");
-            }
-            else {
+            } else {
                 $queryable = $queryable->where("broadcast", $filter->label);
             }
         }
@@ -117,8 +114,7 @@ final class DefaultAnimeRepository extends DatabaseRepository implements AnimeRe
         ?AnimeTypeEnum $type = null,
         ?string $premiered = null,
         bool $includeContinuingItems = false
-    ): EloquentBuilder
-    {
+    ): EloquentBuilder {
         $queryable = $this->queryable(true);
 
         $airedFilter = ['aired.from' => [
@@ -177,7 +173,7 @@ final class DefaultAnimeRepository extends DatabaseRepository implements AnimeRe
                                                     'dateString' => '$aired.from'
                                                 ]
                                             ],
-                                            'endDate' => new UTCDateTime($from),
+                                            'endDate' => $from,
                                             'unit' => 'month'
                                         ]
                                     ],
@@ -193,7 +189,7 @@ final class DefaultAnimeRepository extends DatabaseRepository implements AnimeRe
                                                     'dateString' => '$aired.from'
                                                 ]
                                             ],
-                                            'endDate' => new UTCDateTime($from),
+                                            'endDate' => $from,
                                             'unit' => 'month'
                                         ]
                                     ],
@@ -225,8 +221,7 @@ final class DefaultAnimeRepository extends DatabaseRepository implements AnimeRe
 
     public function getUpcomingSeasonItems(
         ?AnimeTypeEnum $type = null
-    ): EloquentBuilder
-    {
+    ): EloquentBuilder {
         $queryable = $this->queryable(true)->where("status", AnimeStatusEnum::upcoming()->label);
 
         if (!is_null($type)) {

@@ -1,0 +1,85 @@
+{
+  "name": "anime-federation",
+  "targets": {
+    "composer-require": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "composer require {args.name}",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "install": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "composer dump-autoload -o",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "composer-autoload": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "composer dump-autoload"
+      }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "options": {
+        "command": "php artisan serve",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "listen": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "php artisan queue:listen --timeout=3600",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "pail": {
+      "continuous": true,
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "php artisan pail",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "php artisan test {args.testSuite}",
+        "cwd": "{projectRoot}"
+      },
+      "configurations": {
+        "unit": {
+          "testSuite": "unit"
+        },
+        "integration": {
+          "testSuite": "integration"
+        },
+        "feature": {
+          "testSuite": "feature"
+        }
+      }
+    },
+    "migrate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "php artisan migrate --force",
+        "cwd": "{projectRoot}"
+      },
+      "configurations": {
+        "fresh": {
+          "command": "php artisan migrate:fresh --force"
+        }
+      }
+    },
+    "seed": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "php artisan db:seed --force",
+        "cwd": "{projectRoot}"
+      }
+    }
+  }
+}

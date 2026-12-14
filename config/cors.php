@@ -1,6 +1,6 @@
 <?php
 return [
-    'paths' => ['*'],
+    'paths' => env('CORS_MIDDLEWARE', false) ? ['*'] : [],
     'allowed_methods' => ['GET', 'OPTIONS'],
     'allowed_origins' => ['*'],
     'allowed_headers' => ['Accept,Accept-Encoding,DNT,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Content-Range,Range'],

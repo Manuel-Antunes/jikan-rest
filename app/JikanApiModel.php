@@ -6,10 +6,10 @@ use App\Enums\AnimeRatingEnum;
 use App\Enums\MangaTypeEnum;
 use App\Filters\FilterQueryString;
 use Illuminate\Support\Collection;
-use Jenssegers\Mongodb\Eloquent\Builder;
+use MongoDB\Laravel\Eloquent\Builder;
 use Jikan\Helper\Constants;
 
-class JikanApiModel extends \Jenssegers\Mongodb\Eloquent\Model
+class JikanApiModel extends \MongoDB\Laravel\Eloquent\Model
 {
     use FilterQueryString;
 
@@ -21,10 +21,21 @@ class JikanApiModel extends \Jenssegers\Mongodb\Eloquent\Model
      */
     protected array $filters = [];
 
+    /**
+     * The cache metadata dates are stored as UTCDateTime by mongodb/laravel-mongodb,
+     * and the datetime cast hydrates them back as Carbon instances (Laravel 13 casts
+     * are supported by the package's DocumentModel trait).
+     * @var array
+     */
+    protected $casts = [
+        'createdAt' => 'datetime',
+        'modifiedAt' => 'datetime',
+    ];
+
     /** @noinspection PhpUnused */
     public function scopeRandom(Builder $query, int $numberOfRandomItems = 1, bool $sfw = false, bool $unapproved = false): Collection
     {
-        return $query->raw(function(\Jenssegers\Mongodb\Collection $collection) use ($numberOfRandomItems, $sfw, $unapproved) {
+        return $query->raw(function(\MongoDB\Collection $collection) use ($numberOfRandomItems, $sfw, $unapproved) {
             $sfwFilter = [
                 'demographics.mal_id' => [
                     '$nin' => [

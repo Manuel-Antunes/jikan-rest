@@ -22,8 +22,24 @@ class Anime extends JikanApiSearchableModel
     use HasFactory, MediaFilters, FilteredByLetter;
 
     protected array $filters = [
-        "order_by", "status", "type", "sort", "max_score", "min_score", "score", "rating", "start_date", "end_date",
-        "producer", "producers", "letter", "genres", "genres_exclude", "sfw", "unapproved", "kids"
+        "order_by",
+        "status",
+        "type",
+        "sort",
+        "max_score",
+        "min_score",
+        "score",
+        "rating",
+        "start_date",
+        "end_date",
+        "producer",
+        "producers",
+        "letter",
+        "genres",
+        "genres_exclude",
+        "sfw",
+        "unapproved",
+        "kids"
     ];
     /**
      * The attributes that are mass assignable.
@@ -31,12 +47,46 @@ class Anime extends JikanApiSearchableModel
      * @var array
      */
     protected $fillable = [
-        'mal_id', 'url', 'title', 'title_english', 'title_japanese', 'title_synonyms',
-        'titles', 'images', 'type', 'source', 'episodes', 'status', 'airing', 'aired',
-        'duration', 'rating', 'score', 'scored_by', 'rank', 'popularity', 'members',
-        'favorites', 'synopsis', 'background', 'premiered', 'broadcast', 'related',
-        'producers', 'licensors', 'studios', 'genres', 'explicit_genres', 'themes',
-        'demographics', 'opening_themes', 'ending_themes', 'trailer', 'approved', 'createdAt', 'modifiedAt'
+        'mal_id',
+        'url',
+        'title',
+        'title_english',
+        'title_japanese',
+        'title_synonyms',
+        'titles',
+        'images',
+        'type',
+        'source',
+        'episodes',
+        'status',
+        'airing',
+        'aired',
+        'duration',
+        'rating',
+        'score',
+        'scored_by',
+        'rank',
+        'popularity',
+        'members',
+        'favorites',
+        'synopsis',
+        'background',
+        'premiered',
+        'broadcast',
+        'related',
+        'producers',
+        'licensors',
+        'studios',
+        'genres',
+        'explicit_genres',
+        'themes',
+        'demographics',
+        'opening_themes',
+        'ending_themes',
+        'trailer',
+        'approved',
+        'createdAt',
+        'modifiedAt'
     ];
 
     /**
@@ -59,7 +109,10 @@ class Anime extends JikanApiSearchableModel
      * @var array
      */
     protected $hidden = [
-        '_id', 'premiered', 'request_hash', 'expiresAt'
+        '_id',
+        'premiered',
+        'request_hash',
+        'expiresAt'
     ];
 
     public function __construct(array $attributes = [])
@@ -78,7 +131,8 @@ class Anime extends JikanApiSearchableModel
     {
         $premiered = array_key_exists('premiered', $this->attributes) ? $this->attributes['premiered'] : null;
 
-        if (empty($premiered)
+        if (
+            empty($premiered)
             || is_null($premiered)
             || !preg_match('~(Winter|Spring|Summer|Fall|)\s([\d+]{4})~', $premiered)
         ) {
@@ -99,7 +153,8 @@ class Anime extends JikanApiSearchableModel
     {
         $premiered = array_key_exists('premiered', $this->attributes) ? $this->attributes['premiered'] : null;
 
-        if (empty($premiered)
+        if (
+            empty($premiered)
             || is_null($premiered)
             || !is_string($premiered)
             || !preg_match('~(Winter|Spring|Summer|Fall|)\s([\d+]{4})~', $premiered)
@@ -155,7 +210,9 @@ class Anime extends JikanApiSearchableModel
     public function filterByStartDate(\Laravel\Scout\Builder|\Illuminate\Database\Eloquent\Builder $query, CarbonImmutable $value): \Laravel\Scout\Builder|\Illuminate\Database\Eloquent\Builder
     {
         return $query
-            ->where("aired.from", ">=",
+            ->where(
+                "aired.from",
+                ">=",
                 $value
                     ->setTime(0, 0)
                     ->setTimezone(new \DateTimeZone('UTC'))
@@ -167,7 +224,9 @@ class Anime extends JikanApiSearchableModel
     public function filterByEndDate(\Laravel\Scout\Builder|\Illuminate\Database\Eloquent\Builder $query, CarbonImmutable $value): \Laravel\Scout\Builder|\Illuminate\Database\Eloquent\Builder
     {
         return $query
-            ->where("aired.to", "<=",
+            ->where(
+                "aired.to",
+                "<=",
                 $value
                     ->setTime(0, 0)
                     ->setTimezone(new \DateTimeZone('UTC'))
@@ -182,7 +241,7 @@ class Anime extends JikanApiSearchableModel
         }
 
         $producer = (int)$value;
-        return $query->where(function (\Jenssegers\Mongodb\Eloquent\Builder $query) use ($producer) {
+        return $query->where(function (\MongoDB\Laravel\Eloquent\Builder $query) use ($producer) {
             return $query->where('producers.mal_id', $producer)
                 ->orWhere('licensors.mal_id', $producer)
                 ->orWhere('studios.mal_id', $producer);
@@ -199,7 +258,7 @@ class Anime extends JikanApiSearchableModel
         /* @var \Illuminate\Support\Collection $producers */
         $producers = collect(explode(',', $value))->filter();
 
-        return $query->where(function (\Jenssegers\Mongodb\Eloquent\Builder $query) use ($producers) {
+        return $query->where(function (\MongoDB\Laravel\Eloquent\Builder $query) use ($producers) {
             $firstProducer = (int)$producers->first();
             $query = $query->where('producers.mal_id', $firstProducer)
                 ->orWhere('licensors.mal_id', $firstProducer)
@@ -272,10 +331,10 @@ class Anime extends JikanApiSearchableModel
             'title_japanese' => $this->title_japanese,
             'title_japanese_transformed' => $this->simplifyStringForSearch($this->title_japanese),
             'title_synonyms' => collect($this->titles ?? [])
-                                    ->filter(fn($v, $k) => !in_array($v["type"], ["Default", "English", "Japanese"]))
-                                    ->pluck("title")
-                                    ->values()
-                                    ->all(),
+                ->filter(fn($v, $k) => !in_array($v["type"], ["Default", "English", "Japanese"]))
+                ->pluck("title")
+                ->values()
+                ->all(),
             'type' => $this->type,
             'source' => $this->source,
             'episodes' => $this->episodes,
@@ -394,7 +453,7 @@ class Anime extends JikanApiSearchableModel
     {
         return [
             [
-                "field" => "_text_match(buckets:".text_match_buckets().")",
+                "field" => "_text_match(buckets:" . text_match_buckets() . ")",
                 "direction" => "desc"
             ],
             [

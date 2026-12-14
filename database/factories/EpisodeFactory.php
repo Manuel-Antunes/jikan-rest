@@ -2,7 +2,7 @@
 namespace Database\Factories;
 use App\Episode;
 use App\Testing\JikanDataGenerator;
-use MongoDB\BSON\UTCDateTime;
+use Carbon\Carbon;
 
 class EpisodeFactory extends JikanModelFactory
 {
@@ -34,8 +34,8 @@ class EpisodeFactory extends JikanModelFactory
             "recap" => false,
             "forum_url" => "https://myanimelist.net/forum/?topicid=1919480",
             "synopsis" => "test",
-            "createdAt" => new UTCDateTime(),
-            "modifiedAt" => new UTCDateTime(),
+            "createdAt" => Carbon::now(),
+            "modifiedAt" => Carbon::now(),
             "request_hash" => "request:anime:" . sha1(env('APP_URL') . "/v4/" . "anime/" . $mal_id . "/episodes")
         ];
     }

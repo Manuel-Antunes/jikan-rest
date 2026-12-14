@@ -4,14 +4,9 @@ namespace App\Http\Controllers\V4DB;
 
 use App\Contracts\Mediator;
 use App\Http\HttpHelper;
-use App\Providers\SerializerFactory;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Jikan\MyAnimeList\MalClient;
-use JMS\Serializer\Serializer;
-use Laravel\Lumen\Routing\Controller as BaseController;
-use MongoDB\BSON\UTCDateTime;
-use OpenApi\Annotations as OA;
+use Illuminate\Routing\Controller as BaseController;
+
 
 /**
  * Class Controller
@@ -92,7 +87,7 @@ class Controller extends BaseController
      * @param array $response
      * @return array
      */
-    private function mutation() : void
+    private function mutation(): void
     {
         $requestType = HttpHelper::requestType($this->request);
 
@@ -115,5 +110,4 @@ class Controller extends BaseController
             }
         }
     }
-
 }
