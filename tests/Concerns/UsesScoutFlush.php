@@ -20,12 +20,12 @@ trait UsesScoutFlush
         "App\\Profile",
     ];
 
-    protected function setUpUsesRunScoutFlush(): void
+    protected function setUpUsesScoutFlush(): void
     {
         $this->runScoutFlush();
     }
 
-    protected function tearDownUsesRunScoutFlush(): void
+    protected function tearDownUsesScoutFlush(): void
     {
         $this->runScoutFlush();
     }
@@ -33,6 +33,10 @@ trait UsesScoutFlush
 
     private function runScoutFlush(): void
     {
+        if (in_array(config('scout.driver'), [null, 'null', 'none'], true)) {
+            return;
+        }
+
         foreach ($this->searchIndexModelCleanupList as $model) {
             $this->artisan('scout:flush', [
                 0 => $model,

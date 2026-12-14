@@ -1,6 +1,23 @@
 <?php
 
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
+
+$rateLimitPerMinute = env('RATE_LIMIT_PER_MINUTE', 0);
+
+if ($rateLimitPerMinute > 0) {
+    RateLimiter::for('api', function ($request) use ($rateLimitPerMinute) {
+        $proxy = $request->ip();
+
+        return $proxy.':'.$rateLimitPerMinute.'-requests-per-minute';
+    });
+
+    RateLimiter::for('web', function ($request) use ($rateLimitPerMinute) {
+        $proxy = $request->ip();
+
+        return $proxy.':'.$rateLimitPerMinute.'-requests-per-minute';
+    });
+}
 
 Route::get('/', function () {
     return response()->json([
@@ -38,4 +55,11 @@ foreach (['v1', 'v2', 'v3'] as $discontinuedVersion) {
 Route::prefix('v4')
     ->namespace('App\Http\Controllers\V4DB')
     ->middleware(['source-health-monitor', 'microcaching', 'cache-ttl'])
-    ->group(__DIR__.'/web.v4.php');
+    ->group(__DIR__ . '/web.v4.php');
+Route::get("/api/status", function () {
+    return response()->json([
+        'status' => 200,
+        'message' => 'OK',
+        'error' => null
+    ]);
+});

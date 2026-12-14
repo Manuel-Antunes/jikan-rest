@@ -7,7 +7,7 @@ namespace Tests\Integration;
 use App\Anime;
 use App\CarbonDateRange;
 use App\Enums\AnimeOrderByEnum;
-use App\Testing\ScoutFlush;
+use Tests\Concerns\UsesScoutFlush;
 use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -18,7 +18,7 @@ use Tests\IntegrationTestCase;
 class AnimeSearchEndpointTest extends IntegrationTestCase
 {
     use UsesSyntheticMongoDbTransaction;
-    use ScoutFlush;
+    use UsesScoutFlush;
 
     protected function setUp(): void
     {

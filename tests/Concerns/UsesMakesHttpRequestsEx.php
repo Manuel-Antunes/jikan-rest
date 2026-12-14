@@ -9,6 +9,7 @@ use Illuminate\Testing\TestResponse;
  */
 trait UsesMakesHttpRequestsEx
 {
+    // TODO: in a near future we need to stop using this trait and use the default Laravel way of making HTTP requests in tests, which is already provided by the TestCase class.
     protected ?TestResponse $lastResponse = null;
 
     protected function getBaseUri(): string

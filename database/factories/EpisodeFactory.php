@@ -1,12 +1,12 @@
 <?php
 namespace Database\Factories;
 use App\Episode;
-use App\Testing\JikanDataGenerator;
+use Tests\Concerns\UsesJikanDataGenerator;
 use Carbon\Carbon;
 
 class EpisodeFactory extends JikanModelFactory
 {
-    use JikanDataGenerator;
+    use UsesJikanDataGenerator;
 
     /**
      * The name of the factory's corresponding model.

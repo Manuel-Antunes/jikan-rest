@@ -6,8 +6,25 @@ use App\Concerns\FilteredByLetter;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Jikan\Request\Producer\ProducerRequest;
 
-class Producers extends JikanApiSearchableModel
+class Producers extends \App\JikanApiModel
 {
+    use \App\Concerns\JikanSearchable;
+
+    public function searchableAs(): string
+    {
+        return strtolower($this->table) . '_index' . (env("APP_ENV") === "testing" ? "_testing" : "");
+    }
+
+    public function getScoutKey(): mixed
+    {
+        return $this->mal_id;
+    }
+
+    public function getScoutKeyName(): mixed
+    {
+        return 'mal_id';
+    }
+
     use FilteredByLetter, HasFactory;
     protected array $filters = ["order_by", "sort", "letter"];
 
@@ -72,43 +89,6 @@ class Producers extends JikanApiSearchableModel
         ];
     }
 
-    public function getCollectionSchema(): array
-    {
-        return [
-            'name' => $this->searchableAs(),
-            'fields' => [
-                [
-                    'name' => '.*',
-                    'type' => 'auto',
-                ],
-                [
-                    'name' => 'titles',
-                    'type' => 'string',
-                    'optional' => false,
-                    'infix' => true,
-                    'sort' => true
-                ],
-                [
-                    'name' => 'url',
-                    'type' => 'string',
-                    'optional' => false,
-                    'infix' => true,
-                    'sort' => true
-                ],
-            ]
-        ];
-    }
 
-    public function typesenseQueryBy(): array
-    {
-        return [
-            'url',
-            'titles'
-        ];
-    }
 
-    public function getTitleAttributeName(): string
-    {
-        return 'titles';
-    }
 }

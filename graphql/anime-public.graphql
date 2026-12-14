@@ -1,26 +1,3 @@
-extend schema
-  @link(
-    url: "https://specs.apollo.dev/federation/v2.3"
-    import: ["@key", "@shareable", "@inaccessible"]
-  )
-
-scalar DateTime @scalar(class: "Nuwave\\Lighthouse\\Schema\\Types\\Scalars\\DateTime")
-
-enum GlobalIdDecode {
-  ARRAY
-  TYPE
-  ID
-}
-
-directive @globalId(decode: GlobalIdDecode = ARRAY) on FIELD_DEFINITION | INPUT_FIELD_DEFINITION | ARGUMENT_DEFINITION
-
-type PageInfo @shareable {
-  hasNextPage: Boolean!
-  hasPreviousPage: Boolean!
-  startCursor: String
-  endCursor: String
-}
-
 """
 An anime from the public Jikan catalog backed by MyAnimeList.
 The lists of the anime (genres, companies, characters, pictures, relations, recommendations) are read from our own
@@ -186,7 +163,6 @@ type Anime @key(fields: "malId") @cacheControl(maxAge: 300) {
   The openings and endings, openings first, each in the order MyAnimeList lists them; empty when the source has none.
   """
   themeSongs: [ThemeSong!]!
-
 }
 
 """

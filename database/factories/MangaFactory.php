@@ -2,14 +2,14 @@
 namespace Database\Factories;
 
 use App\CarbonDateRange;
-use App\Testing\JikanDataGenerator;
+use Tests\Concerns\UsesJikanDataGenerator;
 use App\Manga;
 use Illuminate\Support\Collection;
 use Carbon\Carbon;
 
 class MangaFactory extends JikanMediaModelFactory
 {
-    use JikanDataGenerator;
+    use UsesJikanDataGenerator;
 
     protected $model = Manga::class;
 

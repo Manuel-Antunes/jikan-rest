@@ -1,5 +1,5 @@
 <?php
-namespace App\Testing;
+namespace Tests\Concerns;
 use Faker\Generator;
 use Faker\UniqueGenerator;
 use Illuminate\Support\Carbon;
@@ -7,7 +7,7 @@ use Illuminate\Support\Carbon;
 /**
  * @codeCoverageIgnore
  */
-trait JikanDataGenerator
+trait UsesJikanDataGenerator
 {
     /**
      * The current Faker instance.

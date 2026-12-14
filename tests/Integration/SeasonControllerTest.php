@@ -6,7 +6,7 @@ namespace Tests\Integration;
 
 use App\Anime;
 use App\CarbonDateRange;
-use App\Testing\ScoutFlush;
+use Tests\Concerns\UsesScoutFlush;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -16,7 +16,7 @@ use Tests\IntegrationTestCase;
 class SeasonControllerTest extends IntegrationTestCase
 {
     use UsesSyntheticMongoDbTransaction;
-    use ScoutFlush;
+    use UsesScoutFlush;
 
     public static function continuingUrlProvider(): array
     {

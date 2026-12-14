@@ -8,12 +8,12 @@ for a new database named `jikan-test`. (by default, feel free to override it if 
 > the tests will drop all collections in mongodb at the end of the test run.
 
 When writing tests you should not use `DatabaseMigration` and `DatabaseTransaction` traits.  
-- If the search index requires resetting between tests, use `ScoutFlush` trait.   
-- If the database contents requires resetting between tests, use `SyntheticMongoDbTransaction` trait.
+- If the search index requires resetting between tests, use `UsesScoutFlush` trait.   
+- If the database contents requires resetting between tests, use `UsesSyntheticMongoDbTransaction` trait.
 
-> `ScoutFlush`: Runs the `scout:flush` artisan command.
+> `UsesScoutFlush`: Runs the `scout:flush` artisan command before and after each test.
 
-> `SyntheticMongoDbTransaction`: empties the mongodb database between tests,
+> `UsesSyntheticMongoDbTransaction`: empties the mongodb database between tests,
 > by gathering all app models, and dropping all items in them.
 
 

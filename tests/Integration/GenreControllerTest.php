@@ -6,14 +6,14 @@ namespace Tests\Integration;
 
 use App\GenreAnime;
 use App\GenreManga;
-use App\Testing\ScoutFlush;
+use Tests\Concerns\UsesScoutFlush;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Tests\IntegrationTestCase;
 
 class GenreControllerTest extends IntegrationTestCase
 {
     use UsesSyntheticMongoDbTransaction;
-    use ScoutFlush;
+    use UsesScoutFlush;
 
     public function testAnimeGenre()
     {

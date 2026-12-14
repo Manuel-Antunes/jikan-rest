@@ -5,14 +5,14 @@
 namespace Tests\Integration;
 
 use App\Magazine;
-use App\Testing\ScoutFlush;
+use Tests\Concerns\UsesScoutFlush;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Tests\IntegrationTestCase;
 
 class MagazineControllerTest extends IntegrationTestCase
 {
     use UsesSyntheticMongoDbTransaction;
-    use ScoutFlush;
+    use UsesScoutFlush;
 
     public function testMagazinesListing()
     {

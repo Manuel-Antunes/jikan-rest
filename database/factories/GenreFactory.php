@@ -1,11 +1,11 @@
 <?php
 namespace Database\Factories;
-use App\Testing\JikanDataGenerator;
+use Tests\Concerns\UsesJikanDataGenerator;
 use Carbon\Carbon;
 
 abstract class GenreFactory extends JikanModelFactory
 {
-    use JikanDataGenerator;
+    use UsesJikanDataGenerator;
 
     protected string $mediaType = "";
 

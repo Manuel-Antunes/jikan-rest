@@ -5,7 +5,6 @@ use Illuminate\Container\Container;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
 use Laravel\Scout\Contracts\PaginatesEloquentModels;
-use Typesense\LaravelTypesense\Engines\TypesenseEngine;
 
 /** @mixin \Laravel\Scout\Builder */
 class ScoutBuilderMixin
@@ -19,7 +18,6 @@ class ScoutBuilderMixin
     {
         return function (int|null $perPage = null, string $pageName = 'page', int|null $page = null) {
             /** @var \Laravel\Scout\Builder $this */
-            /** @var TypesenseEngine $engine */
             $engine = $this->engine();
             if ($engine instanceof PaginatesEloquentModels) {
                 return $engine->paginate($this, $perPage, $page)->appends('query', $this->query);
@@ -29,20 +27,23 @@ class ScoutBuilderMixin
 
             $perPage = $perPage ?: $this->model->getPerPage();
 
-            // custom pagination, where we only paginate on the db, not in the search engine
-            // we do chunked processing of hits from the search engine if the number of hits exceed 250
+            // Paginate in the database instead of the search engine. Typesense
+            // returns at most 250 hits per page, so the remaining hits have to be
+            // fetched in chunks and merged into a single result set.
             $searchEngineResultChunkSize = 250;
             $rawResults = $engine->paginate($this, $searchEngineResultChunkSize, 1);
             $found = $engine->getTotalCount($rawResults);
-            if ($found > 250) {
-                $additionalPages = $found / $searchEngineResultChunkSize;
-                $currentAdditionalPage = 1.0;
-                while ($currentAdditionalPage <= $additionalPages) {
-                    $temp = $engine->paginate($this, $searchEngineResultChunkSize, 1 + round($currentAdditionalPage));
-                    $rawResults = array_merge_recursive($rawResults, $temp);
-                    $currentAdditionalPage += 1.0;
-                }
+            $hits = $rawResults['hits'] ?? [];
+
+            $additionalPages = (int) ceil($found / $searchEngineResultChunkSize);
+            for ($additionalPage = 2; $additionalPage <= $additionalPages; $additionalPage++) {
+                $temp = $engine->paginate($this, $searchEngineResultChunkSize, $additionalPage);
+                $hits = array_merge($hits, $temp['hits'] ?? []);
             }
+
+            $rawResults['hits'] = $hits;
+            $rawResults['found'] = $found;
+            $rawResults = $this->applyAfterRawSearchCallback($rawResults) ?: $rawResults;
 
             // Notice forPage call here. We use that to only get the records for the current page from db.
             $results = $this->model->newCollection($engine->map(

@@ -4,7 +4,7 @@
 
 namespace Tests\Integration;
 
-use App\Testing\ScoutFlush;
+use Tests\Concerns\UsesScoutFlush;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Illuminate\Support\Facades\DB;
 use Tests\IntegrationTestCase;
@@ -12,7 +12,7 @@ use Tests\IntegrationTestCase;
 class RecommendationsControllerTest extends IntegrationTestCase
 {
   use UsesSyntheticMongoDbTransaction;
-  use ScoutFlush;
+  use UsesScoutFlush;
 
   public function testAnimeRecommendations()
   {

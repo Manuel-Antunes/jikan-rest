@@ -14,24 +14,16 @@ use Jikan\MyAnimeList\MalClient;
 use JMS\Serializer\SerializerInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
-/**
- * A service which scrapes data from MAL if cache is expired or empty
- */
 final class DefaultCachedScraperService implements CachedScraperService
 {
+    public const NEGATIVE_CACHE_TTL = 60;
+
     public function __construct(
         private readonly Repository $repository,
         private readonly MalClient $jikan,
         private readonly SerializerInterface $serializer,
     ) {}
 
-    /**
-     * Finds cached scraper results by cacheKey, if not found scrapes them from MAL via the provided callback.
-     * @param string $cacheKey
-     * @param \Closure $getMalDataCallback
-     * @param int|null $page
-     * @return CachedData
-     */
     public function findList(string $cacheKey, \Closure $getMalDataCallback, ?int $page = null): CachedData
     {
         $results = $this->get($cacheKey);
@@ -39,7 +31,6 @@ final class DefaultCachedScraperService implements CachedScraperService
         if ($results->isEmpty() || $results->isExpired()) {
             $page = $page ?? 1;
 
-            // most of the time callback uses a call to the jikan lib, which scrapes some info from MAL
             $data = $getMalDataCallback($this->jikan, $page);
 
             $scraperResponse = $this->serializeScraperResult(Collection::unwrap($data));
@@ -49,13 +40,6 @@ final class DefaultCachedScraperService implements CachedScraperService
         return $results;
     }
 
-    /**
-     * Finds cached scraper results by id in the database, if not found scrapes them from MAL.
-     * @param int $id
-     * @param string $cacheKey
-     * @return CachedData
-     * @throws NotFoundHttpException
-     */
     public function find(int $id, string $cacheKey): CachedData
     {
         $dbResults = $this->repository->getAllByMalId($id);
@@ -108,26 +92,18 @@ final class DefaultCachedScraperService implements CachedScraperService
         return $this->dbResultSetToCachedData($dbResults);
     }
 
-    private function dbResultSetToCachedData(Collection $dbResults): CachedData
+    /**
+     * Store a negative cache entry when MAL returns 404
+     * This is called externally when a 404 is detected.
+     * @param string $cacheKey
+     */
+    public function storeNegativeCache(string $cacheKey): void
     {
-        if (!$dbResults->isEmpty()) {
-            $item = $dbResults->first();
-            return $this->dbRecordToCachedData($item);
-        } else {
-            $item = collect();
-        }
-
-        return CachedData::from($item);
-    }
-
-    private function dbRecordToCachedData(array|object $item): CachedData
-    {
-        if ($item instanceof JikanApiModel) {
-            return CachedData::fromModel($item);
-        }
-
-        // document repository records come back as stdClass documents
-        return CachedData::fromArray(is_object($item) ? (array) $item : $item);
+        $this->repository->insert([
+            'request_hash' => $cacheKey,
+            'created_at' => now(),
+            'cache_type' => 'negative',
+        ]);
     }
 
     private function raiseNotFoundIfEmpty(CachedData $results)
@@ -166,7 +142,6 @@ final class DefaultCachedScraperService implements CachedScraperService
     {
         $response = $this->prepareScraperResponse($cacheKey, $results->isEmpty(), $scraperResponse);
 
-        // insert cache if resource doesn't exist
         if ($results->isEmpty()) {
             $this->repository->insert($response);
         } else if ($results->isExpired()) {
@@ -181,17 +156,13 @@ final class DefaultCachedScraperService implements CachedScraperService
         $meta = [];
         if ($resultsEmpty) {
             $meta = [
-                // Using Carbon here for testability
                 'createdAt' => Carbon::now(),
                 'request_hash' => $cacheKey
             ];
         }
 
-        // Update `modifiedAt` meta
-        // Using Carbon here for testability
         $meta['modifiedAt'] = Carbon::now();
 
-        // join meta data with response
         return $meta + $scraperResponse;
     }
 
@@ -203,6 +174,25 @@ final class DefaultCachedScraperService implements CachedScraperService
     private function getQueryableByCacheKey(string $cacheKey): Builder
     {
         return $this->repository->where("request_hash", $cacheKey);
+    }
+
+    private function dbResultSetToCachedData(Collection $dbResults): CachedData
+    {
+        if (!$dbResults->isEmpty()) {
+            $item = $dbResults->first();
+            return $this->dbRecordToCachedData($item);
+        }
+
+        return CachedData::from(collect());
+    }
+
+    private function dbRecordToCachedData(array|object $item): CachedData
+    {
+        if ($item instanceof JikanApiModel) {
+            return CachedData::fromModel($item);
+        }
+
+        return CachedData::fromArray(is_object($item) ? (array) $item : $item);
     }
 
     private function serializeScraperResult(mixed $data): array

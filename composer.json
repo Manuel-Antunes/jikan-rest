@@ -20,6 +20,7 @@
     "laravel/scout": "^11.0",
     "league/flysystem": "^3.25",
     "matchish/laravel-scout-elasticsearch": "^7.15",
+    "mll-lab/laravel-graphiql": "^4.2",
     "mongodb/laravel-mongodb": "^5.0",
     "nuwave/lighthouse": "^6.77",
     "predis/predis": "^3.0",

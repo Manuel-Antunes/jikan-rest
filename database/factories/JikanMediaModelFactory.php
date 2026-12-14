@@ -6,7 +6,7 @@ use App\CarbonDateRange;
 use App\Enums\AnimeRatingEnum;
 use App\Enums\AnimeTypeEnum;
 use App\Enums\MangaTypeEnum;
-use App\Testing\JikanDataGenerator;
+use Tests\Concerns\UsesJikanDataGenerator;
 use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 
 abstract class JikanMediaModelFactory extends JikanModelFactory implements MediaModelFactory
 {
-    use JikanDataGenerator;
+    use UsesJikanDataGenerator;
 
     protected ?MediaModelFactoryDescriptor $descriptor = null;
 

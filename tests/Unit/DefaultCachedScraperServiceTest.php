@@ -34,7 +34,7 @@ final class DefaultCachedScraperServiceTest extends TestCase
         $queryBuilderMock = $this->mock(Builder::class)->makePartial();
         $repositoryMock = $this->mock(Repository::class);
         $serializerMock = $this->mock(SerializerInterface::class);
-
+        // TODO: we must soon stop using "allows" because it generates an IDE error message "Undefined method 'where'.intelephense(P1013)".
         $repositoryMock
             ->allows()
             ->where("request_hash", $this->requestHash())

@@ -5,7 +5,7 @@
 namespace Tests\Integration;
 
 use App\Profile;
-use App\Testing\ScoutFlush;
+use Tests\Concerns\UsesScoutFlush;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +28,7 @@ use Tests\IntegrationTestCase;
 class UserControllerTest extends IntegrationTestCase
 {
   use UsesSyntheticMongoDbTransaction;
-  use ScoutFlush;
+  use UsesScoutFlush;
 
   public static function userNameProvider(): array
   {

@@ -7,8 +7,25 @@ use Jikan\Jikan;
 use Jikan\Request\Character\CharacterRequest;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
-class Character extends JikanApiSearchableModel
+class Character extends \App\JikanApiModel
 {
+    use \App\Concerns\JikanSearchable;
+
+    public function searchableAs(): string
+    {
+        return strtolower($this->table) . '_index' . (env("APP_ENV") === "testing" ? "_testing" : "");
+    }
+
+    public function getScoutKey(): mixed
+    {
+        return $this->mal_id;
+    }
+
+    public function getScoutKeyName(): mixed
+    {
+        return 'mal_id';
+    }
+
     use HasFactory, FilteredByLetter;
 
     protected array $filters = ["order_by", "sort", "letter"];
@@ -86,16 +103,5 @@ class Character extends JikanApiSearchableModel
         ];
     }
 
-    public function typesenseQueryBy(): array
-    {
-        return [
-            'name',
-            'name_kanji'
-        ];
-    }
 
-    public function getTitleAttributeName(): string
-    {
-        return 'name';
-    }
 }

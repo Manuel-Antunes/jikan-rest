@@ -11,8 +11,25 @@ use Jikan\Request\Magazine\MagazinesRequest;
  * Class Magazine
  * @package App
  */
-class Magazine extends JikanApiSearchableModel
+class Magazine extends \App\JikanApiModel
 {
+    use \App\Concerns\JikanSearchable;
+
+    public function searchableAs(): string
+    {
+        return strtolower($this->table) . '_index' . (env("APP_ENV") === "testing" ? "_testing" : "");
+    }
+
+    public function getScoutKey(): mixed
+    {
+        return $this->mal_id;
+    }
+
+    public function getScoutKeyName(): mixed
+    {
+        return 'mal_id';
+    }
+
     use FilteredByLetter, HasFactory;
     protected array $filters = ["order_by", "sort", "letter"];
 
@@ -72,15 +89,5 @@ class Magazine extends JikanApiSearchableModel
         ];
     }
 
-    public function typesenseQueryBy(): array
-    {
-        return [
-            'name'
-        ];
-    }
 
-    public function getTitleAttributeName(): string
-    {
-        return 'name';
-    }
 }

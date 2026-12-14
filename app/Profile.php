@@ -6,8 +6,25 @@ use App\Concerns\FilteredByLetter;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Jikan\Request\User\UserProfileRequest;
 
-class Profile extends JikanApiSearchableModel
+class Profile extends \App\JikanApiModel
 {
+    use \App\Concerns\JikanSearchable;
+
+    public function searchableAs(): string
+    {
+        return strtolower($this->table) . '_index' . (env("APP_ENV") === "testing" ? "_testing" : "");
+    }
+
+    public function getScoutKey(): mixed
+    {
+        return $this->mal_id;
+    }
+
+    public function getScoutKeyName(): mixed
+    {
+        return 'mal_id';
+    }
+
     use FilteredByLetter, HasFactory;
     protected array $filters = [];
 
@@ -69,15 +86,5 @@ class Profile extends JikanApiSearchableModel
         ];
     }
 
-    public function typesenseQueryBy(): array
-    {
-        return [
-            "username"
-        ];
-    }
 
-    public function getTitleAttributeName(): string
-    {
-        return "username";
-    }
 }

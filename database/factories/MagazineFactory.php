@@ -3,11 +3,11 @@
 namespace Database\Factories;
 
 use App\Magazine;
-use App\Testing\JikanDataGenerator;
+use Tests\Concerns\UsesJikanDataGenerator;
 
 final class MagazineFactory extends JikanModelFactory
 {
-    use JikanDataGenerator;
+    use UsesJikanDataGenerator;
 
     /**
      * The name of the factory's corresponding model.

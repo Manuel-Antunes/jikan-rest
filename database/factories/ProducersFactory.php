@@ -3,12 +3,12 @@
 namespace Database\Factories;
 
 use App\Producers;
-use App\Testing\JikanDataGenerator;
+use Tests\Concerns\UsesJikanDataGenerator;
 use Carbon\Carbon;
 
 class ProducersFactory extends JikanModelFactory
 {
-    use JikanDataGenerator;
+    use UsesJikanDataGenerator;
 
     protected $model = Producers::class;
 
