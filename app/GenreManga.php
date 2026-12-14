@@ -10,8 +10,25 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
  * Class Magazine
  * @package App
  */
-class GenreManga extends JikanApiSearchableModel
+class GenreManga extends \App\JikanApiModel
 {
+    use \App\Concerns\JikanSearchable;
+
+    public function searchableAs(): string
+    {
+        return strtolower($this->table) . '_index' . (env("APP_ENV") === "testing" ? "_testing" : "");
+    }
+
+    public function getScoutKey(): mixed
+    {
+        return $this->mal_id;
+    }
+
+    public function getScoutKeyName(): mixed
+    {
+        return 'mal_id';
+    }
+
     use HasFactory;
 
     protected array $filters = [];
@@ -66,15 +83,5 @@ class GenreManga extends JikanApiSearchableModel
         ];
     }
 
-    public function typesenseQueryBy(): array
-    {
-        return [
-            'name'
-        ];
-    }
 
-    public function getTitleAttributeName(): string
-    {
-        return 'name';
-    }
 }

@@ -46,6 +46,7 @@
     },
     "test": {
       "executor": "nx:run-commands",
+      "defaultConfiguration": "all",
       "options": {
         "command": "php artisan test {args.testSuite}",
         "cwd": "{projectRoot}"
@@ -57,28 +58,26 @@
         "integration": {
           "testSuite": "integration"
         },
-        "feature": {
-          "testSuite": "feature"
-        }
-      }
-    },
-    "migrate": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "php artisan migrate --force",
-        "cwd": "{projectRoot}"
+        "all": {}
       },
-      "configurations": {
-        "fresh": {
-          "command": "php artisan migrate:fresh --force"
+      "migrate": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "php artisan migrate --force",
+          "cwd": "{projectRoot}"
+        },
+        "configurations": {
+          "fresh": {
+            "command": "php artisan migrate:fresh --force"
+          }
         }
-      }
-    },
-    "seed": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "php artisan db:seed --force",
-        "cwd": "{projectRoot}"
+      },
+      "seed": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "php artisan db:seed --force",
+          "cwd": "{projectRoot}"
+        }
       }
     }
   }

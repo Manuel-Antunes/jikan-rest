@@ -5,7 +5,7 @@
 namespace Tests\Integration;
 
 use App\Character;
-use App\Testing\ScoutFlush;
+use Tests\Concerns\UsesScoutFlush;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Tests\IntegrationTestCase;
@@ -14,7 +14,7 @@ use Tests\IntegrationTestCase;
 class CharacterControllerTest extends IntegrationTestCase
 {
     use UsesSyntheticMongoDbTransaction;
-    use ScoutFlush;
+    use UsesScoutFlush;
 
     public function testMain()
     {

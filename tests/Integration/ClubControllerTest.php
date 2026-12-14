@@ -5,7 +5,7 @@
 namespace Tests\Integration;
 
 use App\Club;
-use App\Testing\ScoutFlush;
+use Tests\Concerns\UsesScoutFlush;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Tests\IntegrationTestCase;
@@ -13,7 +13,7 @@ use Tests\IntegrationTestCase;
 class ClubControllerTest extends IntegrationTestCase
 {
     use UsesSyntheticMongoDbTransaction;
-    use ScoutFlush;
+    use UsesScoutFlush;
 
     public function testMain()
     {

@@ -5,7 +5,7 @@
 namespace Tests;
 
 use App\Exceptions\CustomTestException;
-use App\Testing\TestExceptionsHandler;
+use Tests\Support\TestExceptionsHandler;
 use Faker\Generator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;

@@ -65,7 +65,7 @@ trait UsesSyntheticMongoDbTransaction
         ];
 
         foreach ($jikanModels as $jikanModel) {
-            if ($jikanModel === "App\\JikanApiSearchableModel") {
+            if (!class_exists($jikanModel) || (new \ReflectionClass($jikanModel))->isAbstract()) {
                 continue;
             }
             if ($jikanModel::count() > 0) {

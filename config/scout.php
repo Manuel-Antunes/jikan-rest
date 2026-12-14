@@ -125,31 +125,386 @@ return [
     | source search engine. Below, you can state
     | the host and key information for your own TypeSense installation.
     |
-    | See: https://github.com/typesense/laravel-scout-typesense-driver
-    | https://typesense.org/docs/
+    | See: https://typesense.org/docs/
     |
     */
 
     'typesense' => [
-        'api_key'         => env('TYPESENSE_API_KEY','abcd'),
-        'nodes'           => [
-            [
-                'host'     => env('TYPESENSE_HOST', 'localhost'),
-                'port'     => env('TYPESENSE_PORT', '8108'),
-                'path'     => '',
+        'client-settings' => [
+            'api_key' => env('TYPESENSE_API_KEY', 'abcd'),
+            'nodes' => [
+                [
+                    'host' => env('TYPESENSE_HOST', 'localhost'),
+                    'port' => env('TYPESENSE_PORT', '8108'),
+                    'path' => env('TYPESENSE_PATH', ''),
+                    'protocol' => env('TYPESENSE_PROTOCOL', 'http'),
+                ],
+            ],
+            'nearest_node' => [
+                'host' => env('TYPESENSE_HOST', 'localhost'),
+                'port' => env('TYPESENSE_PORT', '8108'),
+                'path' => env('TYPESENSE_PATH', ''),
                 'protocol' => env('TYPESENSE_PROTOCOL', 'http'),
             ],
+            'connection_timeout_seconds' => 2,
+            'healthcheck_interval_seconds' => 30,
+            'num_retries' => 3,
+            'retry_interval_seconds' => 1,
         ],
-        'nearest_node'    => [
-            'host'     => env('TYPESENSE_HOST', 'localhost'),
-            'port'     => env('TYPESENSE_PORT', '8108'),
-            'path'     => '',
-            'protocol' => env('TYPESENSE_PROTOCOL', 'http'),
+        'max_total_results' => 1000,
+        'import_action' => 'upsert',
+        'model-settings' => [
+            'App\\Anime' => [
+                'collection-schema' => [
+                    'fields' => [
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'title',
+                            'type' => 'string',
+                            'optional' => false,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                        [
+                            'name' => 'title_transformed',
+                            'type' => 'string',
+                            'optional' => false,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                        [
+                            'name' => 'title_japanese',
+                            'type' => 'string',
+                            'optional' => true,
+                            'locale' => 'jp',
+                            'infix' => true,
+                            'sort' => false,
+                        ],
+                        [
+                            'name' => 'title_japanese_transformed',
+                            'type' => 'string',
+                            'optional' => true,
+                            'locale' => 'jp',
+                            'infix' => true,
+                            'sort' => false,
+                        ],
+                        [
+                            'name' => 'title_english',
+                            'type' => 'string',
+                            'optional' => true,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                        [
+                            'name' => 'title_english_transformed',
+                            'type' => 'string',
+                            'optional' => true,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                        [
+                            'name' => 'title_synonyms',
+                            'type' => 'string[]',
+                            'optional' => true,
+                            'infix' => true,
+                            'sort' => false,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'title,title_transformed,title_english,title_english_transformed,title_japanese,title_japanese_transformed,title_synonyms',
+                    'query_by_weights' => '2,2,1,1,3,3,1',
+                    'sort_by' => '_text_match(buckets:1):desc,popularity:asc,rank:asc',
+                    'title_attribute' => 'title',
+                ],
+            ],
+            'App\\Character' => [
+                'collection-schema' => [
+                    'fields' => [
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'name',
+                            'type' => 'string',
+                            'sort' => true,
+                            'optional' => false,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'name,name_kanji',
+                    'title_attribute' => 'name',
+                ],
+            ],
+            'App\\Club' => [
+                'collection-schema' => [
+                    'fields' => [
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'name',
+                            'type' => 'string',
+                            'sort' => true,
+                            'optional' => false,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'name',
+                    'title_attribute' => 'name',
+                ],
+            ],
+            'App\\GenreAnime' => [
+                'collection-schema' => [
+                    'fields' => [
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'name',
+                            'type' => 'string',
+                            'sort' => true,
+                            'optional' => false,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'name',
+                    'title_attribute' => 'name',
+                ],
+            ],
+            'App\\GenreManga' => [
+                'collection-schema' => [
+                    'fields' => [
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'name',
+                            'type' => 'string',
+                            'sort' => true,
+                            'optional' => false,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'name',
+                    'title_attribute' => 'name',
+                ],
+            ],
+            'App\\Magazine' => [
+                'collection-schema' => [
+                    'fields' => [
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'name',
+                            'type' => 'string',
+                            'sort' => true,
+                            'optional' => false,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'name',
+                    'title_attribute' => 'name',
+                ],
+            ],
+            'App\\Manga' => [
+                'collection-schema' => [
+                    'fields' => [
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'title',
+                            'type' => 'string',
+                            'optional' => false,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                        [
+                            'name' => 'title_transformed',
+                            'type' => 'string',
+                            'optional' => false,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                        [
+                            'name' => 'title_japanese',
+                            'type' => 'string',
+                            'optional' => true,
+                            'locale' => 'jp',
+                            'infix' => true,
+                            'sort' => false,
+                        ],
+                        [
+                            'name' => 'title_japanese_transformed',
+                            'type' => 'string',
+                            'optional' => true,
+                            'locale' => 'jp',
+                            'infix' => true,
+                            'sort' => false,
+                        ],
+                        [
+                            'name' => 'title_english',
+                            'type' => 'string',
+                            'optional' => true,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                        [
+                            'name' => 'title_english_transformed',
+                            'type' => 'string',
+                            'optional' => true,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                        [
+                            'name' => 'title_synonyms',
+                            'type' => 'string[]',
+                            'optional' => true,
+                            'infix' => true,
+                            'sort' => false,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'title,title_transformed,title_english,title_english_transformed,title_japanese,title_japanese_transformed,title_synonyms',
+                    'query_by_weights' => '2,2,1,1,3,3,1',
+                    'sort_by' => '_text_match(buckets:1):desc,popularity:asc,rank:asc',
+                    'title_attribute' => 'title',
+                ],
+            ],
+            'App\\Person' => [
+                'collection-schema' => [
+                    'fields' => [
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'name',
+                            'type' => 'string',
+                            'sort' => true,
+                            'optional' => false,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'name,given_name,family_name,alternate_names',
+                    'title_attribute' => 'name',
+                ],
+            ],
+            'App\\Producers' => [
+                'collection-schema' => [
+                    'fields' => [
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'titles',
+                            'type' => 'string',
+                            'optional' => false,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                        [
+                            'name' => 'url',
+                            'type' => 'string',
+                            'optional' => false,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'url,titles',
+                    'title_attribute' => 'titles',
+                ],
+            ],
+            'App\\Profile' => [
+                'collection-schema' => [
+                    'fields' => [
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'username',
+                            'type' => 'string',
+                            'sort' => true,
+                            'optional' => false,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'username',
+                    'title_attribute' => 'username',
+                ],
+            ],
+            'App\\SearchMetric' => [
+                'collection-schema' => [
+                    'fields' => [
+                        [
+                            'name' => 'id',
+                            'type' => 'string',
+                            'optional' => false,
+                        ],
+                        [
+                            'name' => 'search_term',
+                            'type' => 'string',
+                            'optional' => false,
+                            'sort' => false,
+                            'infix' => true,
+                        ],
+                        [
+                            'name' => 'request_count',
+                            'type' => 'int64',
+                            'sort' => true,
+                            'optional' => false,
+                        ],
+                        [
+                            'name' => 'hits',
+                            'type' => 'int64[]',
+                            'sort' => false,
+                            'optional' => false,
+                        ],
+                        [
+                            'name' => 'hits_count',
+                            'type' => 'int64',
+                            'sort' => true,
+                            'optional' => false,
+                        ],
+                        [
+                            'name' => 'index_name',
+                            'type' => 'string',
+                            'sort' => false,
+                            'optional' => false,
+                            'facet' => true,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'search_term',
+                    'query_by_weights' => '1',
+                    'title_attribute' => 'title',
+                ],
+            ],
         ],
-        'connection_timeout_seconds'   => 2,
-        'healthcheck_interval_seconds' => 30,
-        'num_retries'                  => 3,
-        'retry_interval_seconds'       => 1,
     ],
 
     'elasticsearch' => [

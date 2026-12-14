@@ -6,7 +6,7 @@ namespace Tests\Integration;
 
 use App\Anime;
 use App\Enums\AnimeRatingEnum;
-use App\Testing\ScoutFlush;
+use Tests\Concerns\UsesScoutFlush;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Illuminate\Database\Eloquent\Factories\Sequence;
 use Illuminate\Support\Collection;
@@ -16,7 +16,7 @@ use Tests\IntegrationTestCase;
 class TopAnimeEndpointTest extends IntegrationTestCase
 {
   use UsesSyntheticMongoDbTransaction;
-  use ScoutFlush;
+  use UsesScoutFlush;
 
   protected function setUp(): void
   {

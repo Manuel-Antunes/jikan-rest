@@ -1,0 +1,65 @@
+This is llms.txt for the anime-federation project.
+
+Project: anime-federation
+Description: Federated anime GraphQL service (Jikan catalog on Laravel 13 + Lighthouse)
+URL: https://github.com/manuelantunes/desu/apps/anime-federation
+
+Framework: Laravel 13
+PHP: ^8.3
+
+Key Packages:
+- jikan-me/jikan: ^5.0 (MyAnimeList API client)
+- spatie/laravel-data: ^4.0 (DTOs)
+- mongodb/laravel-mongodb: ^5.0 (MongoDB ODM)
+- typesense/typesense-php: ^6.1 (Search)
+- laravel/scout: ^11.0 (Scout)
+- nuwave/lighthouse: ^6.77 (GraphQL)
+- sentry/sentry-laravel: ^4.31 (Error tracking)
+- fruitcake/php-cors: ^1.4 (CORS)
+
+API Endpoints (v4):
+- /anime, /anime/{id} - Anime details and search
+- /manga, /manga/{id} - Manga details and search
+- /characters, /characters/{id} - Character details
+- /people, /people/{id} - Person details
+- /producers, /producers/{id} - Producer details
+- /magazines - Magazine listings
+- /genres - Genre listings (anime/manga)
+- /top - Top listings (anime/manga/characters/people/reviews)
+- /users - User profiles and related
+- /clubs - Club listings
+- /reviews - Anime/manga reviews
+- /recommendations - Anime/manga recommendations
+- /watch - Episode watch data
+- /random - Random entries
+- /search - Search functionality
+
+Search:
+- TypeSense engine when SCOUT_DRIVER=typesense configured
+- MongoDB $text search as fallback
+
+Indexers:
+- indexer:anime - Index all anime from MAL
+- indexer:manga - Index all manga from MAL
+- indexer:producers - Index all producers from MAL
+- indexer:genres - Index anime/manga genres
+- indexer:incremental - Incremental indexing with resume support
+- indexer:harvest - Phase A: Harvest character/people IDs from anime/manga data
+- indexer:items - Generic indexer for anime|manga|character|people
+
+Caching:
+- Microcaching configurable via MICROCACHING flag
+- Cache TTLs configurable via CACHE_* env variables
+- Default cache driver: array (reset per Octane request)
+
+Rate limiting:
+- Opt-in via RATE_LIMIT_PER_MINUTE env variable (0 = disabled)
+- TRUSTED_PROXIES configures proxy trust
+
+Search degradation:
+- Graceful fallback to empty results when search engine is unavailable
+- Negative cache for missing IDs (SCRAPE_MISS_TTL = 60s default)
+
+Sources:
+- MyAnimeList heartbeat monitoring with failover support
+- Source health monitoring with configurable thresholds

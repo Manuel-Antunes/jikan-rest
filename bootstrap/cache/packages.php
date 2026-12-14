@@ -13,6 +13,13 @@
       0 => 'Matchish\\ScoutElasticSearch\\ScoutElasticSearchServiceProvider',
     ),
   ),
+  'mll-lab/laravel-graphiql' => 
+  array (
+    'providers' => 
+    array (
+      0 => 'MLL\\GraphiQL\\GraphiQLServiceProvider',
+    ),
+  ),
   'mongodb/laravel-mongodb' => 
   array (
     'providers' => 

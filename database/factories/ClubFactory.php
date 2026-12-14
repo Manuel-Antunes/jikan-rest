@@ -6,13 +6,13 @@ use App\Club;
 use App\Enums\ClubCategoryEnum;
 use App\Enums\ClubOrderByEnum;
 use App\Enums\ClubTypeEnum;
-use App\Testing\JikanDataGenerator;
+use Tests\Concerns\UsesJikanDataGenerator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 final class ClubFactory extends JikanModelFactory
 {
-    use JikanDataGenerator;
+    use UsesJikanDataGenerator;
 
     /**
      * The name of the factory's corresponding model.

@@ -7,7 +7,7 @@ namespace Tests\Integration;
 use App\Anime;
 use App\Enums\AnimeStatusEnum;
 use App\Enums\AnimeTypeEnum;
-use App\Testing\ScoutFlush;
+use Tests\Concerns\UsesScoutFlush;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Illuminate\Database\Eloquent\Factories\Sequence;
 use Tests\IntegrationTestCase;
@@ -15,7 +15,7 @@ use Tests\IntegrationTestCase;
 class ScheduleControllerTest extends IntegrationTestCase
 {
   use UsesSyntheticMongoDbTransaction;
-  use ScoutFlush;
+  use UsesScoutFlush;
 
   public function testSchedule()
   {

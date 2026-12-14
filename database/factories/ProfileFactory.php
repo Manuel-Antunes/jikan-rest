@@ -3,12 +3,12 @@
 namespace Database\Factories;
 
 use App\Profile;
-use App\Testing\JikanDataGenerator;
+use Tests\Concerns\UsesJikanDataGenerator;
 use Carbon\Carbon;
 
 final class ProfileFactory extends JikanModelFactory
 {
-    use JikanDataGenerator;
+    use UsesJikanDataGenerator;
 
     protected $model = Profile::class;
 

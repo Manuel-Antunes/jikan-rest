@@ -8,7 +8,7 @@ use App\Anime;
 use App\Character;
 use App\Manga;
 use App\Person;
-use App\Testing\ScoutFlush;
+use Tests\Concerns\UsesScoutFlush;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Illuminate\Database\Eloquent\Factories\Sequence;
 use Jikan\Exception\BadResponseException;
@@ -22,7 +22,7 @@ use Tests\IntegrationTestCase;
 class TopControllerTest extends IntegrationTestCase
 {
   use UsesSyntheticMongoDbTransaction;
-  use ScoutFlush;
+  use UsesScoutFlush;
 
   public static function topReviewTypeParametersProvider(): array
   {

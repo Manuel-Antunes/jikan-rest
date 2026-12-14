@@ -1,15 +1,12 @@
 <?php
-namespace App;
 
-use Jikan\Helper\Parser;
-use Laravel\Scout\Builder;
-use Laravel\Scout\Searchable;
+namespace App\Concerns;
+
 use Carbon\Carbon;
+use Jikan\Helper\Parser;
 
-trait JikanSearchable
+trait JikanSearchHelpers
 {
-    use Searchable;
-
     protected function toTypeSenseCompatibleNestedField(string $fieldName): array
     {
         $field = $this->{$fieldName};
@@ -18,7 +15,7 @@ trait JikanSearchable
             return $field;
         }
 
-        return collect($field)->to2dArrayWithDottedKeys($field, $fieldName.'.');
+        return collect($field)->to2dArrayWithDottedKeys($field, $fieldName . '.');
     }
 
     protected function getMalIdsOfField(mixed $field): array
@@ -26,7 +23,8 @@ trait JikanSearchable
         if (is_null($field)) {
             return [];
         }
-        return array_map(function($elem) {
+
+        return array_map(function ($elem) {
             return $elem["mal_id"];
         }, $field);
     }
@@ -36,27 +34,20 @@ trait JikanSearchable
         if ($datetime instanceof \DateTimeInterface) {
             return $datetime->getTimestamp();
         }
+
         if ($datetime instanceof Carbon) {
             return $datetime->toDateTime()->getTimestamp();
         }
+
         return $datetime ? Parser::parseDate($datetime)->getTimestamp() : 0;
     }
 
-    public function queryScoutModelsByIds(Builder $builder, array $ids): \Laravel\Scout\Builder|\Illuminate\Database\Eloquent\Builder
+    protected function simplifyStringForSearch($val): string
     {
-        $query = static::usesSoftDelete()
-            ? $this->withTrashed() : $this->newQuery();
-
-        if ($builder->queryCallback) {
-            call_user_func($builder->queryCallback, $query);
+        if (!$val) {
+            return "";
         }
 
-        $whereIn = in_array($this->getKeyType(), ['int', 'integer']) ?
-            'whereIntegerInRaw' :
-            'whereIn';
-
-        return $query->{$whereIn}(
-            $this->getScoutKeyName(), array_map(fn ($v) => (int)$v, $ids)
-        );
+        return preg_replace("/[^[:alnum:][:space:]]/u", ' ', $val) ?? "";
     }
 }

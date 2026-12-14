@@ -33,17 +33,13 @@ use App\Services\DefaultBuilderPaginatorService;
 use App\Services\DefaultCachedScraperService;
 use App\Services\DefaultPrivateFieldMapperService;
 use App\Services\DefaultQueryBuilderService;
-use App\Services\DefaultScoutSearchService;
-use App\Services\ElasticScoutSearchService;
 use App\Services\EloquentBuilderPaginatorService;
 use App\Services\MongoSearchService;
 use App\Services\PrivateFieldMapperService;
 use App\Services\QueryBuilderPaginatorService;
 use App\Services\ScoutBuilderPaginatorService;
-use App\Services\ScoutSearchService;
 use App\Services\SearchEngineSearchService;
 use App\Services\SearchService;
-use App\Services\TypeSenseScoutSearchService;
 use App\Support\CacheOptions;
 use App\Support\DefaultMediator;
 use App\Support\JikanConfig;
@@ -53,10 +49,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Env;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Collection;
 use Jikan\MyAnimeList\MalClient;
 use Laravel\Scout\Builder as ScoutBuilder;
-use Typesense\LaravelTypesense\Typesense;
 use App\Features;
 
 class AppServiceProvider extends ServiceProvider
@@ -73,6 +69,22 @@ class AppServiceProvider extends ServiceProvider
             \Sentry\configureScope(function (\Sentry\State\Scope $scope): void {
                 $scope->setTag('rest.jikan.version', env('APP_VERSION'));
                 $scope->setTag('parser.jikan.version', JIKAN_PARSER_VERSION);
+            });
+        }
+
+        $rateLimitPerMinute = env('RATE_LIMIT_PER_MINUTE', 0);
+
+        if ($rateLimitPerMinute > 0) {
+            RateLimiter::for('api', function ($request) use ($rateLimitPerMinute) {
+                $proxy = $request->ip();
+
+                return $proxy.':'.$rateLimitPerMinute.'-requests-per-minute';
+            });
+
+            RateLimiter::for('web', function ($request) use ($rateLimitPerMinute) {
+                $proxy = $request->ip();
+
+                return $proxy.':'.$rateLimitPerMinute.'-requests-per-minute';
             });
         }
 
@@ -99,9 +111,6 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(CachedScraperService::class, DefaultCachedScraperService::class);
         $this->app->singleton(PrivateFieldMapperService::class, DefaultPrivateFieldMapperService::class);
         $this->app->bind(QueryBuilderPaginatorService::class, DefaultBuilderPaginatorService::class);
-        if (static::getSearchIndexDriver($this->app) === "typesense") {
-            $this->app->singleton(\App\Services\TypesenseCollectionDescriptor::class);
-        }
         $this->registerModelRepositories();
         $this->registerJikanBindings();
         $this->app->singleton(\Illuminate\Contracts\Debug\ExceptionHandler::class, \App\Exceptions\Handler::class);
@@ -124,24 +133,12 @@ class AppServiceProvider extends ServiceProvider
     private function getSearchService(Repository $repository): SearchService
     {
         if ($this->getSearchIndexesEnabledConfig($this->app)) {
-            $scoutDriver = static::getSearchIndexDriver($this->app);
-            $serviceClass = match ($scoutDriver) {
-                "typesense" => TypeSenseScoutSearchService::class,
-                // experimental
-                "Matchish\ScoutElasticSearch\Engines\ElasticSearchEngine" => ElasticScoutSearchService::class,
-                default => DefaultScoutSearchService::class
-            };
-
-            $scoutSearchService = $this->app->make($serviceClass, [
+            return $this->app->make(SearchEngineSearchService::class, [
                 "repository" => $repository,
             ]);
-            $result = new SearchEngineSearchService($scoutSearchService, $repository);
-        }
-        else {
-            $result = new MongoSearchService($repository);
         }
 
-        return $result;
+        return new MongoSearchService($repository);
     }
 
     private function registerModelRepositories()
@@ -385,18 +382,7 @@ class AppServiceProvider extends ServiceProvider
 
     public static function servicesToWarm(): array
     {
-        $services = [
-            ScoutSearchService::class
-        ];
-
-        if (Env::get("SCOUT_DRIVER") === "typesense") {
-            $services[] = Typesense::class;
-        }
-
-        // experimental
-        if (Env::get("SCOUT_DRIVER") === "Matchish\ScoutElasticSearch\Engines\ElasticSearchEngine") {
-            $services[] = \Elastic\Elasticsearch\Client::class;
-        }
+        $services = [];
 
         if (Env::get("SCOUT_DRIVER") !== "none" && Env::get("SCOUT_DRIVER")) {
             $services[] = ScoutBuilderPaginatorService::class;

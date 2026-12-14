@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Testing;
+namespace Tests\Support;
 
 use App\Exceptions\CustomTestException;
 use App\Exceptions\Handler;

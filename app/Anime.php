@@ -17,8 +17,25 @@ use Jikan\Request\Anime\AnimeRequest;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use MongoDB\Model\BSONDocument;
 
-class Anime extends JikanApiSearchableModel
+class Anime extends \App\JikanApiModel
 {
+    use \App\Concerns\JikanSearchable;
+
+    public function searchableAs(): string
+    {
+        return strtolower($this->table) . '_index' . (env("APP_ENV") === "testing" ? "_testing" : "");
+    }
+
+    public function getScoutKey(): mixed
+    {
+        return $this->mal_id;
+    }
+
+    public function getScoutKeyName(): mixed
+    {
+        return 'mal_id';
+    }
+
     use HasFactory, MediaFilters, FilteredByLetter;
 
     protected array $filters = [
@@ -358,114 +375,9 @@ class Anime extends JikanApiSearchableModel
         ];
     }
 
-    public function getCollectionSchema(): array
-    {
-        return [
-            'name' => $this->searchableAs(),
-            'fields' => [
-                [
-                    'name' => '.*',
-                    'type' => 'auto',
-                ],
-                [
-                    'name' => 'title',
-                    'type' => 'string',
-                    'optional' => false,
-                    'infix' => true,
-                    'sort' => true
-                ],
-                [
-                    'name' => 'title_transformed',
-                    'type' => 'string',
-                    'optional' => false,
-                    'infix' => true,
-                    'sort' => true
-                ],
-                [
-                    'name' => 'title_japanese',
-                    'type' => 'string',
-                    'optional' => true,
-                    'locale' => 'jp',
-                    'infix' => true,
-                    'sort' => false
-                ],
-                [
-                    'name' => 'title_japanese_transformed',
-                    'type' => 'string',
-                    'optional' => true,
-                    'locale' => 'jp',
-                    'infix' => true,
-                    'sort' => false
-                ],
-                [
-                    'name' => 'title_english',
-                    'type' => 'string',
-                    'optional' => true,
-                    'infix' => true,
-                    'sort' => true
-                ],
-                [
-                    'name' => 'title_english_transformed',
-                    'type' => 'string',
-                    'optional' => true,
-                    'infix' => true,
-                    'sort' => true
-                ],
-                [
-                    'name' => 'title_synonyms',
-                    'type' => 'string[]',
-                    'optional' => true,
-                    'infix' => true,
-                    'sort' => false
-                ]
-            ]
-        ];
-    }
 
-    /**
-     * The fields to be queried against. See https://typesense.org/docs/0.21.0/api/documents.html#search.
-     *
-     * @return array
-     */
-    public function typesenseQueryBy(): array
-    {
-        return [
-            'title',
-            'title_transformed',
-            'title_english',
-            'title_english_transformed',
-            'title_japanese',
-            'title_japanese_transformed',
-            'title_synonyms',
-        ];
-    }
 
-    public function getTypeSenseQueryByWeights(): string|null
-    {
-        return "2,2,1,1,3,3,1";
-    }
 
-    /**
-     * Returns which fields the search index should sort on when searching
-     * @return array|null
-     */
-    public function getSearchIndexSortBy(): array|null
-    {
-        return [
-            [
-                "field" => "_text_match(buckets:" . text_match_buckets() . ")",
-                "direction" => "desc"
-            ],
-            [
-                "field" => "popularity",
-                "direction" => "asc"
-            ],
-            [
-                "field" => "rank",
-                "direction" => "asc"
-            ]
-        ];
-    }
 
     private function adaptBroadcastValue(array|string|null|BSONDocument $broadcast): array
     {

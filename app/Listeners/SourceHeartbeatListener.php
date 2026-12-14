@@ -2,13 +2,9 @@
 
 namespace App\Listeners;
 
-use App\Events\ExampleEvent;
 use App\Events\SourceHeartbeatEvent;
 use App\Providers\SourceHeartbeatProvider;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Storage;
-use League\Flysystem\FileNotFoundException;
 use Monolog\Handler\StreamHandler;
 use Monolog\Logger;
 
@@ -16,6 +12,8 @@ class SourceHeartbeatListener
 {
 
     private Logger $logger;
+    private ?int $lastWriteTimestamp = null;
+    private const HEARTBEAT_INTERVAL = 1;
 
     /**
      * Create the event listener.
@@ -25,8 +23,17 @@ class SourceHeartbeatListener
     public function __construct()
     {
         $this->logger = new Logger('source-health-monitor');
-        $this->logger->pushHandler(new StreamHandler(storage_path().'/logs/source-health-monitor.log'), env('APP_DEBUG') ? Logger::DEBUG : Logger::WARNING);
+        $this->logger->pushHandler(new StreamHandler(storage_path().'/logs/source-health-monitor.log', env('APP_DEBUG') ? Logger::DEBUG : Logger::WARNING));
+    }
 
+    /**
+     * Handle the event.
+     *
+     * @param  SourceHeartbeatEvent  $event
+     * @return void
+     */
+    public function handle(SourceHeartbeatEvent $event)
+    {
         if (SourceHeartbeatProvider::isFailoverEnabled()) {
             $lastFailoverLockTimestamp = $this->getLastFailoverLockTimestamp();
 
@@ -40,24 +47,12 @@ class SourceHeartbeatListener
                 $this->attemptDisableFailover();
             }
         }
-    }
 
-    /**
-     * Handle the event.
-     *
-     * @param  ExampleEvent  $event
-     * @return void
-     */
-    public function handle(SourceHeartbeatEvent $event)
-    {
-        $eventCount = $this->insertFail($event);
-
-        if (env('APP_DEBUG', false)) {
-            $this->logger->debug('Event count: '.$eventCount);
-        }
-
-        if ($this->getSuccessfulRequestsScore() <= 0.25) {
-            $this->enableFailover();
+        // Debounce: only write to storage at most once per interval (1 second)
+        $now = time();
+        if ($now - $this->lastWriteTimestamp >= self::HEARTBEAT_INTERVAL) {
+            $this->lastWriteTimestamp = $now;
+            $this->insertFail($event);
         }
     }
 
@@ -70,43 +65,6 @@ class SourceHeartbeatListener
         Storage::put('failovers.json', $failsJson);
 
         return count($fails);
-    }
-
-    private function enableFailover()
-    {
-        // create lock file
-        Storage::put('source_failover.lock', '');
-        Storage::put('source_failover_last_downtime', time());
-
-        if (env('APP_DEBUG', false)) {
-            $this->logger->debug('Failover ENABLED');
-        }
-    }
-
-    private function disableFailover()
-    {
-        // delete lock file
-        Storage::delete('source_failover.lock');
-
-        // Delete meta
-        Storage::delete('failovers.json');
-    }
-
-    private function attemptDisableFailover(): bool
-    {
-        $score = $this->getSuccessfulRequestsScore();
-
-        if ($score >= env('SOURCE_GOOD_HEALTH_SCORE', 0.9)) {
-            $this->disableFailover();
-            if (env('APP_DEBUG', false)) {
-                $this->logger->debug('Failover disabled; Score: '.$score);
-                $this->logger->debug('Failover DISABLED');
-            }
-
-            return true;
-        }
-
-        return false;
     }
 
     private function getLastFailoverLockTimestamp(): int
@@ -162,10 +120,6 @@ class SourceHeartbeatListener
         }
 
         $scored = $score / max($totalFails, 1);
-
-        if(env('APP_DEBUG', false)) {
-            $this->logger->debug('Failover successful requests score: '.$scored);
-        }
 
         return $scored;
     }

@@ -3,8 +3,10 @@ namespace App;
 use MongoDB\BSON\ObjectId;
 use Laravel\Scout\Builder;
 
-class SearchMetric extends JikanApiSearchableModel
+class SearchMetric extends \App\JikanApiModel
 {
+    use \App\Concerns\JikanSearchable;
+
     protected $table = 'search_metrics';
 
     protected $appends = ['hits'];
@@ -21,7 +23,7 @@ class SearchMetric extends JikanApiSearchableModel
     public function toSearchableArray()
     {
         return [
-            "id" => $this->_id,
+            "id" => (string) $this->_id,
             "search_term" => $this->search_term,
             "request_count" => $this->request_count,
             "hits" => $this->hits,
@@ -30,60 +32,11 @@ class SearchMetric extends JikanApiSearchableModel
         ];
     }
 
-    public function getCollectionSchema(): array
-    {
-        return [
-            "name" => $this->searchableAs(),
-            "fields" => [
-                [
-                    "name" => "id",
-                    "type" => "string",
-                    "optional" => false
-                ],
-                [
-                    "name" => "search_term",
-                    "type" => "string",
-                    "optional" => false,
-                    "sort" => false,
-                    "infix" => true
-                ],
-                [
-                    "name" => "request_count",
-                    "type" => "int64",
-                    "sort" => true,
-                    "optional" => false,
-                ],
-                [
-                    "name" => "hits",
-                    "type" => "int64[]",
-                    "sort" => false,
-                    "optional" => false,
-                ],
-                [
-                    "name" => "hits_count",
-                    "type" => "int64",
-                    "sort" => true,
-                    "optional" => false,
-                ],
-                [
-                    "name" => "index_name",
-                    "type" => "string",
-                    "sort" => false,
-                    "optional" => false,
-                    "facet" => true
-                ]
-            ]
-        ];
-    }
 
-    public function getTypeSenseQueryByWeights(): string|null
-    {
-        return "1";
-    }
 
     public function getScoutKey(): mixed
     {
-        return $this->_id;
+        return (string) $this->_id;
     }
 
     public function getScoutKeyName(): mixed
@@ -96,10 +49,6 @@ class SearchMetric extends JikanApiSearchableModel
         return 'string';
     }
 
-    public function typesenseQueryBy(): array
-    {
-        return ["search_term"];
-    }
 
     public function queryScoutModelsByIds(Builder $builder, array $ids): \Laravel\Scout\Builder|\Illuminate\Database\Eloquent\Builder
     {

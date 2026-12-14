@@ -1,1 +1,31 @@
 #import anime-public.graphql
+
+enum GlobalIdDecode {
+  ARRAY
+  TYPE
+  ID
+}
+scalar DateTime
+  @scalar(class: "Nuwave\\Lighthouse\\Schema\\Types\\Scalars\\DateTime")
+
+directive @globalId(
+  decode: GlobalIdDecode = ARRAY
+) on FIELD_DEFINITION | INPUT_FIELD_DEFINITION | ARGUMENT_DEFINITION
+
+type PageInfo @shareable {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+extend schema
+  @link(
+    url: "https://specs.apollo.dev/federation/v2.7"
+    import: ["@key", "@shareable", "@inaccessible"]
+  )
+  @link(
+    url: "https://desu.app/specs/cache-control/v1.0"
+    import: ["@cacheControl"]
+  )
+  @composeDirective(name: "@cacheControl")

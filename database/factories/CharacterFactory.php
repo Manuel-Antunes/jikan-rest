@@ -2,14 +2,14 @@
 
 namespace Database\Factories;
 
-use App\Testing\JikanDataGenerator;
+use Tests\Concerns\UsesJikanDataGenerator;
 use App\Character;
 use Carbon\Carbon;
 
 
 class CharacterFactory extends JikanModelFactory
 {
-    use JikanDataGenerator;
+    use UsesJikanDataGenerator;
 
     protected $model = Character::class;
 

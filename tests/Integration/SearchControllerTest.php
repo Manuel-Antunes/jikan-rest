@@ -8,14 +8,14 @@ use App\Anime;
 use App\Character;
 use App\Manga;
 use App\Person;
-use App\Testing\ScoutFlush;
+use Tests\Concerns\UsesScoutFlush;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Tests\IntegrationTestCase;
 
 class SearchControllerTest extends IntegrationTestCase
 {
   use UsesSyntheticMongoDbTransaction;
-  use ScoutFlush;
+  use UsesScoutFlush;
 
   public function testAnimeSearch()
   {

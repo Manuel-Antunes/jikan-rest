@@ -8,8 +8,25 @@ use Jikan\Request\Person\PersonRequest;
 use function Symfony\Component\Translation\t;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
-class Person extends JikanApiSearchableModel
+class Person extends \App\JikanApiModel
 {
+    use \App\Concerns\JikanSearchable;
+
+    public function searchableAs(): string
+    {
+        return strtolower($this->table) . '_index' . (env("APP_ENV") === "testing" ? "_testing" : "");
+    }
+
+    public function getScoutKey(): mixed
+    {
+        return $this->mal_id;
+    }
+
+    public function getScoutKeyName(): mixed
+    {
+        return 'mal_id';
+    }
+
     use HasFactory, FilteredByLetter;
     protected array $filters = ["order_by", "sort"];
 
@@ -95,18 +112,5 @@ class Person extends JikanApiSearchableModel
         ];
     }
 
-    public function typesenseQueryBy(): array
-    {
-        return [
-            "name",
-            "given_name",
-            "family_name",
-            "alternate_names"
-        ];
-    }
 
-    public function getTitleAttributeName(): string
-    {
-        return 'name';
-    }
 }

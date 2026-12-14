@@ -3,14 +3,14 @@ namespace Database\Factories;
 
 use App\CarbonDateRange;
 use App\Anime;
-use App\Testing\JikanDataGenerator;
+use Tests\Concerns\UsesJikanDataGenerator;
 use Illuminate\Support\Collection;
 use Carbon\Carbon;
 
 
 class AnimeFactory extends JikanMediaModelFactory
 {
-    use JikanDataGenerator;
+    use UsesJikanDataGenerator;
 
     /**
      * The name of the factory's corresponding model.
