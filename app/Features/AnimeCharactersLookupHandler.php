@@ -4,37 +4,34 @@ namespace App\Features;
 
 use App\Dto\AnimeCharactersLookupCommand;
 use App\Http\Resources\V4\AnimeCharactersResource;
-use App\Support\CachedData;
+use App\Models\JikanApiModel;
+use App\Support\AnimeDocuments;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
-use Jikan\MyAnimeList\MalClient;
-use Jikan\Request\Anime\AnimeCharactersAndStaffRequest;
 
 /**
- * @extends RequestHandlerWithScraperCache<AnimeCharactersLookupCommand, JsonResponse>
+ * @extends DocumentLookupHandler<AnimeCharactersLookupCommand, JsonResponse>
  */
-final class AnimeCharactersLookupHandler extends RequestHandlerWithScraperCache
+final class AnimeCharactersLookupHandler extends DocumentLookupHandler
 {
-    protected function resource(CachedData $results): JsonResource
+    protected function resource(JikanApiModel $results): JsonResource
     {
         return new AnimeCharactersResource($results);
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function requestClass(): string
     {
         return AnimeCharactersLookupCommand::class;
     }
 
-    protected function getScraperData(string $requestFingerPrint, Collection $requestParams): CachedData
+    protected function document(Collection $requestParams): JikanApiModel
     {
-        $id = $requestParams->get("id");
-        return $this->scraperService->findList(
-            $requestFingerPrint,
-            fn (MalClient $jikan, ?int $page = null) => $jikan->getAnimeCharactersAndStaff(new AnimeCharactersAndStaffRequest($id))
-        );
+        $id = $requestParams->get('id');
+
+        return AnimeDocuments::part('characters', (int) $id);
     }
 }

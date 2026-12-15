@@ -1,14 +1,30 @@
 <?php
 
-
 namespace App\Http\Resources\V4;
 
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use OpenApi\Attributes as OA;
 
+#[OA\Schema(
+    schema: 'magazines',
+    description: 'Magazine Collection Resource',
+    allOf: [
+        new OA\Schema(ref: '#/components/schemas/pagination'),
+        new OA\Schema(
+            properties: [
+                new OA\Property(
+                    property: 'data',
+                    type: 'array',
+                    items: new OA\Items(ref: '#/components/schemas/magazine'),
+                ),
+            ],
+        ),
+    ],
+)]
 class MagazineCollection extends ResourceCollection
 {
-
     /**
      * The resource that this resource collects.
      *
@@ -19,28 +35,8 @@ class MagazineCollection extends ResourceCollection
     /**
      * Transform the resource collection into an array.
      *
-     * @param \Illuminate\Http\Request $request
+     * @param  Request  $request
      * @return array
-     *
-     *  @OA\Schema(
-     *      schema="magazines",
-     *      description="Magazine Collection Resource",
-     *
-     *      allOf={
-     *          @OA\Schema(ref="#/components/schemas/pagination"),
-     *          @OA\Schema(
-     *              @OA\Property(
-     *                   property="data",
-     *                   type="array",
-     *
-     *                   @OA\Items(
-     *                          ref="#/components/schemas/magazine"
-     *                   )
-     *              ),
-     *          )
-     *      }
-     *
-     *  ),
      */
     private $pagination;
 
@@ -65,14 +61,14 @@ class MagazineCollection extends ResourceCollection
     /**
      * Transform the resource collection into an array.
      *
-     * @param \Illuminate\Http\Request $request
+     * @param  Request  $request
      * @return array
      */
     public function toArray($request)
     {
         return [
             'pagination' => $this->pagination,
-            'data' => $this->collection
+            'data' => $this->collection,
         ];
     }
 

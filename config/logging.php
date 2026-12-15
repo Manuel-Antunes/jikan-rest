@@ -1,7 +1,9 @@
 <?php
 
+use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
+use Monolog\Processor\PsrLogMessageProcessor;
 
 return [
 
@@ -30,7 +32,6 @@ return [
     */
 
     'deprecations' => env('LOG_DEPRECATIONS_CHANNEL', 'null'),
-
 
     /*
     |--------------------------------------------------------------------------
@@ -65,7 +66,7 @@ return [
             'path' => storage_path('logs/daily/lumen.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'days' => 14,
-//            'replace_placeholders' => true, // enabled by default on 10.x - IDK what it does
+            //            'replace_placeholders' => true, // enabled by default on 10.x - IDK what it does
         ],
 
         'slack' => [
@@ -86,7 +87,7 @@ return [
                 'port' => env('PAPERTRAIL_PORT'),
                 'connectionString' => 'tls://'.env('PAPERTRAIL_URL').':'.env('PAPERTRAIL_PORT'),
             ],
-            'processors' => [Monolog\Processor\PsrLogMessageProcessor::class],
+            'processors' => [PsrLogMessageProcessor::class],
         ],
 
         'syslog' => [
@@ -102,9 +103,17 @@ return [
             'replace_placeholders' => true,
         ],
 
+        'stderr' => [
+            'driver' => 'monolog',
+            'level' => env('LOG_LEVEL', 'debug'),
+            'handler' => StreamHandler::class,
+            'with' => ['stream' => 'php://stderr'],
+            'processors' => [PsrLogMessageProcessor::class],
+        ],
+
         'null' => [
             'driver' => 'monolog',
-            'handler' => \Monolog\Handler\NullHandler::class,
+            'handler' => NullHandler::class,
         ],
 
         'emergency' => [

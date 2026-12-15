@@ -4,17 +4,17 @@
 
 namespace Tests\Integration;
 
-use App\Anime;
+use App\Models\Anime;
 use Tests\Concerns\UsesScoutFlush;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Tests\IntegrationTestCase;
 
 class TypesenseSearchTest extends IntegrationTestCase
 {
-    use UsesSyntheticMongoDbTransaction;
     use UsesScoutFlush;
+    use UsesSyntheticMongoDbTransaction;
 
-    public function testScoutHydratesModelsByMalIdFromTypesense()
+    public function test_scout_hydrates_models_by_mal_id_from_typesense()
     {
         $title = 'awesome anime';
         $created = Anime::factory(3)->create($this->searchableAnimeAttributes($title));
@@ -28,7 +28,7 @@ class TypesenseSearchTest extends IntegrationTestCase
         );
     }
 
-    public function testSearchEndpointReturnsOnlyMatchingAnime()
+    public function test_search_endpoint_returns_only_matching_anime()
     {
         $title = 'awesome anime';
         $created = Anime::factory(3)->create($this->searchableAnimeAttributes($title));
@@ -39,7 +39,7 @@ class TypesenseSearchTest extends IntegrationTestCase
             'limit' => 25,
         ];
 
-        $content = $this->getJsonResponse($params, '/v4/anime?' . http_build_query($params));
+        $content = $this->getJsonResponse($params, '/v4/anime?'.http_build_query($params));
 
         $this->assertStatus(200);
         $this->assertPaginationData(3, 3, 25);

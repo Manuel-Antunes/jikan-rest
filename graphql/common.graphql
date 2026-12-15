@@ -1,0 +1,148 @@
+scalar DateTime
+  @scalar(class: "Nuwave\\Lighthouse\\Schema\\Types\\Scalars\\DateTime")
+
+type PageInfo @shareable {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+"""
+One picture in the formats MyAnimeList serves.
+"""
+type ImageSet @cacheControl(maxAge: 300) {
+  """
+  The JPG sizes; null when there is none.
+  """
+  jpg: ImageUrls
+
+  """
+  The WebP sizes; null when there is none.
+  """
+  webp: ImageUrls
+}
+
+"""
+The URLs of one image format, by size.
+"""
+type ImageUrls {
+  """
+  The regular size.
+  """
+  image: String @rename(attribute: "image_url")
+
+  """
+  The small size.
+  """
+  small: String @rename(attribute: "small_image_url")
+
+  """
+  The medium size.
+  """
+  medium: String @rename(attribute: "medium_image_url")
+
+  """
+  The large size.
+  """
+  large: String @rename(attribute: "large_image_url")
+
+  """
+  The maximum size.
+  """
+  maximum: String @rename(attribute: "maximum_image_url")
+}
+
+"""
+The trailer of an anime on YouTube.
+"""
+type Trailer {
+  """
+  The id of the video on YouTube.
+  """
+  youtubeId: String @rename(attribute: "youtube_id")
+
+  """
+  The page of the video.
+  """
+  url: String
+
+  """
+  The URL to embed the video in a player.
+  """
+  embedUrl: String @rename(attribute: "embed_url")
+}
+
+"""
+Anything with a global id, unique across the graph, that `Query.node` can find: an `Anime`, a `Manga`, a `Character`,
+a `Person`, a `Company` or a `Genre`. The id is `base64("Type:key")`; the key is the MyAnimeList number, except for a
+`Genre` (`anime-1`, `manga-1`: the media and the number).
+"""
+interface Node {
+  """
+  The global id.
+  """
+  id: ID!
+}
+
+extend type Query {
+  """
+  The node a global id names, loaded only as far as the selection asks; null for an id of no node (a malformed one, or
+  of a type that is not a node). Nothing is read here: an entity MyAnimeList does not know answers `NOT_FOUND` on the
+  fields that need its page.
+  """
+  node(id: ID!): Node
+
+  """
+  The nodes of the global ids, in the same order, null in the place of an id of no node.
+  """
+  nodes(ids: [ID!]! @rulesForArray(apply: ["max:100"])): [Node]!
+}
+
+scalar Date @scalar(class: "Nuwave\\Lighthouse\\Schema\\Types\\Scalars\\Date")
+
+"""
+Which kind of work: MyAnimeList keeps anime and manga apart (their ids, genres and lists are separate).
+"""
+enum WorkKind {
+  ANIME
+  MANGA
+}
+
+"""
+The direction a list is sorted in.
+"""
+enum SortDirection {
+  ASC
+  DESC
+}
+
+"""
+One of the titles MyAnimeList lists for something (`Default`, `Synonym`, `Japanese`, `English`...).
+"""
+type Title {
+  """
+  The kind of title, as MyAnimeList writes it.
+  """
+  type: String!
+
+  """
+  The title.
+  """
+  title: String!
+}
+
+"""
+A link to a page outside MyAnimeList (an official site, a streaming service, a social profile).
+"""
+type ExternalLink {
+  """
+  The name of the site, as MyAnimeList writes it.
+  """
+  name: String!
+
+  """
+  The address.
+  """
+  url: String!
+}

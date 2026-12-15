@@ -1,5 +1,7 @@
 {
   "name": "anime-federation",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
   "targets": {
     "composer-require": {
       "executor": "nx:run-commands",
@@ -8,31 +10,32 @@
         "cwd": "{projectRoot}"
       }
     },
-    "install": {
-      "executor": "nx:run-commands",
-      "options": {
-        "command": "composer dump-autoload -o",
-        "cwd": "{projectRoot}"
-      }
-    },
     "composer-autoload": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "composer dump-autoload"
+        "command": "composer dump-autoload",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "install": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "composer install",
+        "cwd": "{projectRoot}"
       }
     },
     "serve": {
       "executor": "nx:run-commands",
       "continuous": true,
       "options": {
-        "command": "php artisan serve",
+        "command": "XDEBUG_MODE=off php artisan serve",
         "cwd": "{projectRoot}"
       }
     },
     "listen": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "php artisan queue:listen --timeout=3600",
+        "command": "XDEBUG_MODE=off php artisan queue:listen --timeout=3600",
         "cwd": "{projectRoot}"
       }
     },
@@ -46,38 +49,124 @@
     },
     "test": {
       "executor": "nx:run-commands",
-      "defaultConfiguration": "all",
+      "cache": true,
+      "inputs": [
+        "default"
+      ],
+      "outputs": [],
       "options": {
-        "command": "php artisan test {args.testSuite}",
+        "command": "XDEBUG_MODE=off php artisan test --no-coverage --testsuite=unit",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "test-integration": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "XDEBUG_MODE=off php artisan test --no-coverage --testsuite=integration",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "coverage": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default"
+      ],
+      "outputs": [
+        "{projectRoot}/target/coverage"
+      ],
+      "options": {
+        "command": "XDEBUG_MODE=coverage php vendor/bin/phpunit",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "print-schema": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/graphql/**/*",
+        "{projectRoot}/app/GraphQL/**/*",
+        "{projectRoot}/config/lighthouse.php",
+        "{projectRoot}/composer.lock"
+      ],
+      "outputs": [
+        "{projectRoot}/dist"
+      ],
+      "options": {
+        "command": "mkdir -p dist && XDEBUG_MODE=off php artisan lighthouse:print-schema --federation --no-ansi > dist/schema.graphql",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "openapi": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/app/Http/**/*",
+        "{projectRoot}/app/Enums/**/*",
+        "{projectRoot}/app/Dto/**/*",
+        "{projectRoot}/config/l5-swagger.php",
+        "{projectRoot}/composer.lock"
+      ],
+      "outputs": [
+        "{projectRoot}/storage/api-docs/api-docs.json"
+      ],
+      "options": {
+        "command": "XDEBUG_MODE=off php artisan l5-swagger:generate",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "format": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "XDEBUG_MODE=off vendor/bin/pint",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "migrate": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "XDEBUG_MODE=off php artisan migrate --force",
         "cwd": "{projectRoot}"
       },
       "configurations": {
-        "unit": {
-          "testSuite": "unit"
-        },
-        "integration": {
-          "testSuite": "integration"
-        },
-        "all": {}
-      },
-      "migrate": {
-        "executor": "nx:run-commands",
-        "options": {
-          "command": "php artisan migrate --force",
-          "cwd": "{projectRoot}"
-        },
-        "configurations": {
-          "fresh": {
-            "command": "php artisan migrate:fresh --force"
-          }
+        "fresh": {
+          "command": "XDEBUG_MODE=off php artisan migrate:fresh --force"
         }
-      },
-      "seed": {
-        "executor": "nx:run-commands",
-        "options": {
-          "command": "php artisan db:seed --force",
-          "cwd": "{projectRoot}"
-        }
+      }
+    },
+    "seed": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "XDEBUG_MODE=off php artisan db:seed --force",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "!{projectRoot}/target/**/*",
+        "!{projectRoot}/dist/**/*"
+      ],
+      "outputs": [],
+      "options": {
+        "command": "XDEBUG_MODE=off vendor/bin/pint --test",
+        "cwd": "{projectRoot}"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "default",
+        "!{projectRoot}/target/**/*",
+        "!{projectRoot}/dist/**/*"
+      ],
+      "outputs": [],
+      "options": {
+        "command": "XDEBUG_MODE=off vendor/bin/phpstan analyse --memory-limit=2G --no-progress",
+        "cwd": "{projectRoot}"
       }
     }
   }

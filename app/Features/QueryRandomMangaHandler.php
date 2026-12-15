@@ -5,7 +5,7 @@ namespace App\Features;
 use App\Contracts\RequestHandler;
 use App\Dto\QueryRandomMangaCommand;
 use App\Http\Resources\V4\MangaResource;
-use App\Manga;
+use App\Models\Manga;
 use Spatie\LaravelData\Optional;
 
 /**
@@ -14,7 +14,7 @@ use Spatie\LaravelData\Optional;
 final class QueryRandomMangaHandler implements RequestHandler
 {
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function handle($request)
     {
@@ -24,13 +24,18 @@ final class QueryRandomMangaHandler implements RequestHandler
         $sfwParam = $request->sfw === $o ? false : $request->sfw;
         $unapprovedParam = $request->unapproved === $o ? false : $request->unapproved;
 
-        return new MangaResource(
-            $queryable->random(1, $sfwParam, $unapprovedParam)->first()
-        );
+        $item = $queryable->random(1, $sfwParam, $unapprovedParam)->first();
+
+        // nothing indexed yet: answer 404 instead of crashing on a null resource (as upstream jikan-rest#614)
+        if ($item === null) {
+            abort(404);
+        }
+
+        return new MangaResource($item);
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function requestClass(): string
     {

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\CarbonDateRange;
+use Carbon\Carbon;
 use Jikan\Model\Common\DateRange;
 use Jikan\Model\Common\MalUrl;
 use JMS\Serializer\GraphNavigatorInterface;
@@ -10,13 +11,12 @@ use JMS\Serializer\Handler\HandlerRegistry;
 use JMS\Serializer\SerializationContext;
 use JMS\Serializer\Serializer;
 use JMS\Serializer\SerializerBuilder;
-use Carbon\Carbon;
 
 class SerializerFactory
 {
     public static function createV4(): Serializer
     {
-        return (new SerializerBuilder())
+        return (new SerializerBuilder)
             ->addMetadataDir(__DIR__.'/../../storage/app/metadata.v4')
             ->configureHandlers(
                 function (HandlerRegistry $registry) {
@@ -56,7 +56,7 @@ class SerializerFactory
                     );
                 }
             )
-            ->setSerializationContextFactory(new SerializationContextFactory())
+            ->setSerializationContextFactory(new SerializationContextFactory)
             ->build();
     }
 
@@ -64,9 +64,9 @@ class SerializerFactory
     {
         return [
             'mal_id' => $obj->getMalId(),
-            'type'   => $obj->getType(),
-            'name'   => $obj->getTitle(),
-            'url'    => $obj->getUrl(),
+            'type' => $obj->getType(),
+            'name' => $obj->getTitle(),
+            'url' => $obj->getUrl(),
         ];
     }
 
@@ -74,10 +74,10 @@ class SerializerFactory
     {
         return [
             'mal_id' => $obj->getMalId(),
-            'type'   => $obj->getType(),
-            'title'   => $obj->getTitle(),
-            'name'   => $obj->getTitle(),
-            'url'    => $obj->getUrl(),
+            'type' => $obj->getType(),
+            'title' => $obj->getTitle(),
+            'name' => $obj->getTitle(),
+            'url' => $obj->getUrl(),
         ];
     }
 
@@ -87,21 +87,21 @@ class SerializerFactory
             // todo: update the storage method of dates from string to Carbon BSON object.
             // 'from'   => $obj->getFrom() ? Carbon::now(utc) : null,
             // 'to'     => $obj->getUntil() ? Carbon::now(utc) : null,
-            'from'   => $obj->getFrom() ? $obj->getFrom()->format(DATE_ATOM) : null,
-            'to'     => $obj->getUntil() ? $obj->getUntil()->format(DATE_ATOM) : null,
-            'prop'   => [
+            'from' => $obj->getFrom() ? $obj->getFrom()->format(DATE_ATOM) : null,
+            'to' => $obj->getUntil() ? $obj->getUntil()->format(DATE_ATOM) : null,
+            'prop' => [
                 'from' => [
                     'day' => $obj->getFromProp()->getDay(),
                     'month' => $obj->getFromProp()->getMonth(),
-                    'year' => $obj->getFromProp()->getYear()
+                    'year' => $obj->getFromProp()->getYear(),
                 ],
                 'to' => [
                     'day' => $obj->getUntilProp()->getDay(),
                     'month' => $obj->getUntilProp()->getMonth(),
-                    'year' => $obj->getUntilProp()->getYear()
+                    'year' => $obj->getUntilProp()->getYear(),
                 ],
             ],
-            'string' => (string)$obj,
+            'string' => (string) $obj,
         ];
     }
 
@@ -116,19 +116,19 @@ class SerializerFactory
             // 'to'     => $to ? Carbon::now(utc) : null,
             'from' => $from?->toAtomString(),
             'to' => $to?->toAtomString(),
-            'prop'   => [
+            'prop' => [
                 'from' => [
                     'day' => $obj->getFromProp()->getDay(),
                     'month' => $obj->getFromProp()->getMonth(),
-                    'year' => $obj->getFromProp()->getYear()
+                    'year' => $obj->getFromProp()->getYear(),
                 ],
                 'to' => [
                     'day' => $obj->getUntilProp()->getDay(),
                     'month' => $obj->getUntilProp()->getMonth(),
-                    'year' => $obj->getUntilProp()->getYear()
+                    'year' => $obj->getUntilProp()->getYear(),
                 ],
             ],
-            'string' => (string)$obj,
+            'string' => (string) $obj,
         ];
     }
 

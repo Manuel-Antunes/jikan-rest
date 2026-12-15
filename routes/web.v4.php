@@ -1,13 +1,13 @@
 <?php
 
+use App\Providers\SourceHeartbeatProvider;
 use Illuminate\Support\Facades\Route;
-
 
 Route::get('/', function () {
     return response()->json([
         'author_url' => 'https://github.com/irfan-dahir',
         'discord_url' => 'http://discord.jikan.moe',
-        'version' => env('APP_VERSION'),
+        'version' => config('jikan.version'),
         'parser_version' => JIKAN_PARSER_VERSION,
         'website_url' => 'https://jikan.moe',
         'documentation_url' => 'https://docs.api.jikan.moe/',
@@ -16,11 +16,11 @@ Route::get('/', function () {
         'production_api_url' => 'https://api.jikan.moe/v4/',
         'status_url' => 'https://status.jikan.moe',
         'myanimelist_heartbeat' => [
-            'status' => \App\Providers\SourceHeartbeatProvider::getHeartbeatStatus(),
-            'score' => \App\Providers\SourceHeartbeatProvider::getHeartbeatScore(),
-            'down' => \App\Providers\SourceHeartbeatProvider::isFailoverEnabled(),
-            'last_downtime' => \App\Providers\SourceHeartbeatProvider::getLastDowntime()
-        ]
+            'status' => SourceHeartbeatProvider::getHeartbeatStatus(),
+            'score' => SourceHeartbeatProvider::getHeartbeatScore(),
+            'down' => SourceHeartbeatProvider::isFailoverEnabled(),
+            'last_downtime' => SourceHeartbeatProvider::getLastDowntime(),
+        ],
     ]);
 });
 
@@ -100,7 +100,6 @@ Route::prefix('people/{id}')
         Route::get('/pictures', 'PersonController@pictures');
     });
 
-
 Route::prefix('seasons')->group(function () {
     Route::get('/', 'SeasonController@archive');
     Route::get('/now', 'SeasonController@now');
@@ -138,7 +137,6 @@ Route::prefix('magazines')->group(
     }
 );
 
-
 Route::prefix('users')->group(function () {
     Route::get('/', 'SearchController@users');
     Route::get('/recentlyonline', 'UserController@recentlyOnline');
@@ -160,7 +158,7 @@ Route::prefix('users')->group(function () {
 
             Route::get('/friends', 'UserController@friends');
 
-            if (env('DISABLE_USER_LISTS') === false) {
+            if (! config('jikan.disable_user_lists')) {
                 Route::get('/animelist/{status?}', 'UserController@animelist')
                     ->where('status', '[A-Za-z]+');
 
@@ -259,14 +257,5 @@ Route::prefix('random')->group(
         Route::get('/users', [
             'uses' => 'RandomController@users',
         ]);
-    }
-);
-
-
-Route::prefix('insights')->group(
-    function () {
-        Route::get('/', 'InsightsController@main');
-
-        Route::get('/trends', 'InsightsController@trends');
     }
 );

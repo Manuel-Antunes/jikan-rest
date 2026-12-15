@@ -11,11 +11,11 @@ trait JikanSearchHelpers
     {
         $field = $this->{$fieldName};
 
-        if (!is_array($field) && !is_object($field)) {
+        if (! is_array($field) && ! is_object($field)) {
             return $field;
         }
 
-        return collect($field)->to2dArrayWithDottedKeys($field, $fieldName . '.');
+        return collect($field)->to2dArrayWithDottedKeys($field, $fieldName.'.');
     }
 
     protected function getMalIdsOfField(mixed $field): array
@@ -25,7 +25,7 @@ trait JikanSearchHelpers
         }
 
         return array_map(function ($elem) {
-            return $elem["mal_id"];
+            return $elem['mal_id'];
         }, $field);
     }
 
@@ -44,10 +44,10 @@ trait JikanSearchHelpers
 
     protected function simplifyStringForSearch($val): string
     {
-        if (!$val) {
-            return "";
+        if (! $val) {
+            return '';
         }
 
-        return preg_replace("/[^[:alnum:][:space:]]/u", ' ', $val) ?? "";
+        return preg_replace('/[^[:alnum:][:space:]]/u', ' ', $val) ?? '';
     }
 }

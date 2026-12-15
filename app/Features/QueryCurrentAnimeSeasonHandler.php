@@ -6,6 +6,7 @@ use App\Contracts\RequestHandler;
 use App\Dto\QueryCurrentAnimeSeasonCommand;
 use App\Enums\AnimeSeasonEnum;
 use App\Enums\AnimeTypeEnum;
+use App\Models\Anime;
 use Exception;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
@@ -22,10 +23,9 @@ final class QueryCurrentAnimeSeasonHandler extends QueryAnimeSeasonHandlerBase
     }
 
     /**
-     * @return array
      * @throws Exception
      */
-    private function getCurrentSeason() : array
+    private function getCurrentSeason(): array
     {
         // Carbon::now() (instead of a raw \DateTime) so the test-now pinning works in tests
         $date = Carbon::now('Asia/Tokyo');
@@ -56,6 +56,6 @@ final class QueryCurrentAnimeSeasonHandler extends QueryAnimeSeasonHandlerBase
         $premiered = ucfirst($season)." {$year}";
         $includeContinuingItems = $request->continuing;
 
-        return $this->repository->getItemsBySeason($from, $to, $type, $premiered, $includeContinuingItems);
+        return Anime::query()->inSeason($from, $to, $type, $premiered, $includeContinuingItems);
     }
 }

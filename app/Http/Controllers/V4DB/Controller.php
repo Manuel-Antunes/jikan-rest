@@ -6,59 +6,138 @@ use App\Contracts\Mediator;
 use App\Http\HttpHelper;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller as BaseController;
-
+use OpenApi\Attributes as OA;
 
 /**
  * Class Controller
- * @package App\Http\Controllers\V4DB
  */
+#[OA\Info(
+    version: '4.0.0',
+    title: 'Jikan API',
+    description: self::API_DESCRIPTION,
+    termsOfService: 'https://jikan.moe/terms',
+    contact: new OA\Contact(name: 'API Support (Discord)', url: 'http://discord.jikan.moe'),
+    license: new OA\License(name: 'MIT', url: 'https://github.com/jikan-me/jikan-rest/blob/master/LICENSE'),
+)]
+#[OA\Server(description: 'Jikan REST API', url: 'https://api.jikan.moe/v4')]
+#[OA\ExternalDocumentation(description: 'About', url: 'https://jikan.moe')]
 class Controller extends BaseController
 {
+    public const API_DESCRIPTION = <<<'EOF'
+        [Jikan](https://jikan.moe) is an **Unofficial** MyAnimeList API.
+        It scrapes the website to satisfy the need for a complete API - which MyAnimeList lacks.
 
-    /**
-     * @OA\OpenApi(
-     *     @OA\Info(
-     *         version="4.0.0",
-     *         title="Jikan API",
-     *         description=API_DESCRIPTION,
-     *         termsOfService="https://jikan.moe/terms",
-     *
-     *         @OA\Contact(
-     *             name="API Support (Discord)",
-     *             url="http://discord.jikan.moe"
-     *         ),
-     *         @OA\License(
-     *             name="MIT",
-     *             url="https://github.com/jikan-me/jikan-rest/blob/master/LICENSE"
-     *         )
-     *     ),
-     *     @OA\Server(
-     *         description="Jikan REST API",
-     *         url="https://api.jikan.moe/v4",
-     *     ),
-     *     @OA\ExternalDocumentation(
-     *         description="About",
-     *         url="https://jikan.moe"
-     *     ),
-     * )
-     */
+        # Information
+
+        ⚡ Jikan is powered by its awesome backers - 🙏 [Become a backer](https://www.patreon.com/jikan)
+
+        ## Rate Limiting
+
+        | Duration | Requests |
+        |----|----|
+        | Daily | **Unlimited** |
+        | Per Minute | 60 requests |
+        | Per Second | 3 requests |
+
+        Note: It's still possible to get rate limited from MyAnimeList.net instead.
+
+
+        ## JSON Notes
+        - Any property (except arrays or objects) whose value does not exist or is undetermined, will be `null`.
+        - Any array or object property whose value does not exist or is undetermined, will be empty.
+        - Any `score` property whose value does not exist or is undetermined, will be `0`.
+        - All dates and timestamps are returned in [ISO8601](https://en.wikipedia.org/wiki/ISO_8601) format and in UTC timezone
+
+        ## Caching
+        By **CACHING**, we refer to the data parsed from MyAnimeList which is stored temporarily on our servers to provide better API performance.
+
+        All requests are cached for **24 hours**.
+
+        The following response headers will detail cache information.
+
+        | Header | Remarks |
+        | ---- | ---- |
+        | `Expires` | Cache expiry date |
+        | `Last-Modified` | Cache set date |
+        | `X-Request-Fingerprint` | Unique request fingerprint (only for cachable requests, not queries) |
+
+
+        Note: `X-Request-Fingerprint` will only be available on single resource requests and their child endpoints. e.g `/anime/1`, `/anime/1/relations`.
+        They won't be available on pages which perform queries, like /anime, or /top/anime, etc.
+
+        ## Allowed HTTP(s) requests
+
+        **Jikan REST API does not provide authenticated requests for MyAnimeList.** This means you can not use it to update your anime/manga list.
+        Only GET requests are supported which return READ-ONLY data.
+
+        ## HTTP Responses
+
+        All error responses are accompanied by a JSON Error response.
+
+        | Exception | HTTP Status | Remarks |
+        | ---- | ---- | ---- |
+        | N/A | `200 - OK` | The request was successful |
+        | N/A | `304 - Not Modified` | You have the latest data (Cache Validation response) |
+        | `BadRequestException`,`ValidationException` | `400 - Bad Request` | You've made an invalid request. Recheck documentation |
+        | `BadResponseException` | `404 - Not Found` | The resource was not found or MyAnimeList responded with a `404` |
+        | `BadRequestException` | `405 - Method Not Allowed` | Requested Method is not supported for resource. Only `GET` requests are allowed |
+        | `RateLimitException` | `429 - Too Many Request` | You are being rate limited by Jikan or MyAnimeList is rate-limiting our servers (specified in the error response) |
+        | `UpstreamException`,`ParserException`,etc. | `500 - Internal Server Error` | Something didn't work. Try again later. If you see an error response with a `report_url` URL, please click on it to open an auto-generated GitHub issue |
+        | `ServiceUnavailableException` | `503 - Service Unavailable` | In most cases this is intentionally done if the service is down for maintenance. |
+
+        ## JSON Error Response
+
+        ```json
+         {
+             "status": 500,
+             "type": "InternalException",
+             "message": "Exception Message",
+             "error": "Exception Trace",
+             "report_url": "https://github.com..."
+          }
+        ```
+
+        | Property | Remarks |
+        | ---- | ---- |
+        | `status` | Returned HTTP Status Code |
+        | `type` | Thrown Exception |
+        | `message` | Human-readable error message |
+        | `error` | Error response and trace from the API |
+        | `report_url` | Clicking this would redirect you to a generated GitHub issue |
+
+
+        ## Cache Validation
+
+        - All requests return a `ETag` header which is an MD5 hash of the response
+        - You can use this hash to verify if there's new or updated content by suppliying it as the value for the `If-None-Match` in your next request header
+        - You will get a HTTP `304 - Not Modified` response if the content has not changed
+        - If the content has changed, you'll get a HTTP `200 - OK` response with the updated JSON response
+
+        ![Cache Validation](https://i.imgur.com/925ozVn.png 'Cache Validation')
+
+        ## Disclaimer
+
+        - Jikan is not affiliated with MyAnimeList.net.
+        - Jikan is a free, open-source API. Please use it responsibly.
+
+        ----
+
+        By using the API, you are agreeing to Jikan's [terms of use](https://jikan.moe/terms) policy.
+
+        [v3 Documentation](https://jikan.docs.apiary.io/) - [Wrappers/SDKs](https://github.com/jikan-me/jikan#wrappers) - [Report an issue](https://github.com/jikan-me/jikan-rest/issues/new) - [Host your own server](https://github.com/jikan-me/jikan-rest)
+        EOF;
 
     /**
      * @var Request
      */
     private $request;
 
-    /**
-     * @var array
-     */
     private array $response;
 
     protected Mediator $mediator;
 
     /**
      * AnimeController constructor.
-     *
-     * @param Mediator $mediator
      */
     public function __construct(Mediator $mediator)
     {
@@ -66,25 +145,25 @@ class Controller extends BaseController
     }
 
     /**
-     * @param array $response
+     * @param  array  $response
      * @return array
      */
-//    protected function prepareResponse(Request $request, array $response) : array
-//    {
-//        $this->request = $request;
-//        $this->response = $response;
-//
-//        unset($this->response['_id']);
-//
-//        $this->mutation();
-//
-//        $this->response = ['data' => $this->response];
-//        return $this->response;
-//    }
+    //    protected function prepareResponse(Request $request, array $response) : array
+    //    {
+    //        $this->request = $request;
+    //        $this->response = $response;
+    //
+    //        unset($this->response['_id']);
+    //
+    //        $this->mutation();
+    //
+    //        $this->response = ['data' => $this->response];
+    //        return $this->response;
+    //    }
 
     /**
-     * @param Request $request
-     * @param array $response
+     * @param  Request  $request
+     * @param  array  $response
      * @return array
      */
     private function mutation(): void
@@ -95,15 +174,15 @@ class Controller extends BaseController
 
             // Fix JSON response for empty related object
             if (isset($this->response['related']) && \count($this->response['related']) === 0) {
-                $this->response['related'] = new \stdClass();
+                $this->response['related'] = new \stdClass;
             }
 
-            if (isset($this->response['related']) && !is_object($this->response['related']) && !empty($this->response['related'])) {
+            if (isset($this->response['related']) && ! is_object($this->response['related']) && ! empty($this->response['related'])) {
                 $relation = [];
                 foreach ($this->response['related'] as $relationType => $related) {
                     $relation[] = [
                         'relation' => $relationType,
-                        'entry' => $related
+                        'entry' => $related,
                     ];
                 }
                 $this->response['related'] = $relation;

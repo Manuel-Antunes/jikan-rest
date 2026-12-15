@@ -1,4 +1,5 @@
 <?php
+
 return [
     'paths' => env('CORS_MIDDLEWARE', false) ? ['*'] : [],
     'allowed_methods' => ['GET', 'OPTIONS'],

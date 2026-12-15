@@ -19,4 +19,23 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 abstract class IntegrationTestCase extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * migrate:fresh on laravel-mongodb drops the whole database, so refuse to run against anything but the
+     * Testcontainers one. A cached config ignores the URI bootstrap/integration.php puts in the environment and
+     * points the suite at the developer's database: that is how `jikan` was dropped on 2026-12-14.
+     */
+    protected function beforeRefreshingDatabase()
+    {
+        $database = config('database.connections.mongodb.database');
+
+        if ($this->app->configurationIsCached() || $database !== 'test') {
+            throw new \RuntimeException(sprintf(
+                'Refusing to refresh MongoDB database "%s"%s: integration tests only run against the Testcontainers '
+                .'database "test". Run `php artisan config:clear` and use the integration suite bootstrap.',
+                $database,
+                $this->app->configurationIsCached() ? ' with a cached config' : '',
+            ));
+        }
+    }
 }

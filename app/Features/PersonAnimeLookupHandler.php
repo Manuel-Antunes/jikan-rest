@@ -4,22 +4,24 @@ namespace App\Features;
 
 use App\Dto\PersonAnimeLookupCommand;
 use App\Http\Resources\V4\PersonAnimeCollection;
-use App\Support\CachedData;
+use App\Models\JikanApiModel;
+use App\Models\Person;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Collection;
 
 /**
  * @extends ItemLookupHandler<PersonAnimeLookupCommand, JsonResponse>
  */
 final class PersonAnimeLookupHandler extends ItemLookupHandler
 {
+    protected string $model = Person::class;
+
     public function requestClass(): string
     {
         return PersonAnimeLookupCommand::class;
     }
 
-    protected function resource(CachedData $results): PersonAnimeCollection
+    protected function resource(JikanApiModel $results): PersonAnimeCollection
     {
-        return new PersonAnimeCollection($results->get("anime_staff_positions"));
+        return new PersonAnimeCollection($results['anime_staff_positions']);
     }
 }

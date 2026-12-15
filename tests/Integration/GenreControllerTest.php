@@ -4,18 +4,18 @@
 
 namespace Tests\Integration;
 
-use App\GenreAnime;
-use App\GenreManga;
+use App\Models\GenreAnime;
+use App\Models\GenreManga;
 use Tests\Concerns\UsesScoutFlush;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Tests\IntegrationTestCase;
 
 class GenreControllerTest extends IntegrationTestCase
 {
-    use UsesSyntheticMongoDbTransaction;
     use UsesScoutFlush;
+    use UsesSyntheticMongoDbTransaction;
 
-    public function testAnimeGenre()
+    public function test_anime_genre()
     {
         GenreAnime::factory()->createOne();
         $this->get('/v4/genres/anime')
@@ -25,12 +25,12 @@ class GenreControllerTest extends IntegrationTestCase
                     'mal_id',
                     'name',
                     'url',
-                    'count'
-                ]
+                    'count',
+                ],
             ]]);
     }
 
-    public function testMangaGenre()
+    public function test_manga_genre()
     {
         GenreManga::factory()->createOne();
         $this->get('/v4/genres/manga')
@@ -40,8 +40,8 @@ class GenreControllerTest extends IntegrationTestCase
                     'mal_id',
                     'name',
                     'url',
-                    'count'
-                ]
+                    'count',
+                ],
             ]]);
     }
 

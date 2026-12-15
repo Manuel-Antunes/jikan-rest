@@ -3,27 +3,29 @@
 namespace App\Features;
 
 use App\Dto\UserByIdLookupCommand;
-use App\Support\CachedData;
+use App\Models\CachedDocument;
+use App\Models\JikanApiModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
 use Jikan\MyAnimeList\MalClient;
 use Jikan\Request\User\UsernameByIdRequest;
 
 /**
- * @extends RequestHandlerWithScraperCache<UserByIdLookupCommand, JsonResponse>
+ * @extends DocumentLookupHandler<UserByIdLookupCommand, JsonResponse>
  */
-final class UserByIdLookupHandler extends RequestHandlerWithScraperCache
+final class UserByIdLookupHandler extends DocumentLookupHandler
 {
     public function requestClass(): string
     {
         return UserByIdLookupCommand::class;
     }
 
-    protected function getScraperData(string $requestFingerPrint, Collection $requestParams): CachedData
+    protected function document(Collection $requestParams): JikanApiModel
     {
-        return $this->scraperService->findList(
-            $requestFingerPrint,
-            fn (MalClient $jikan, ?int $page = null) => collect(['results' => $jikan->getUsernameById(new UsernameByIdRequest($requestParams->get("id")))])
+        return CachedDocument::resolve(
+            'common',
+            CachedDocument::key('users', 'byid', $requestParams->get('id')),
+            fn (MalClient $jikan, ?int $page = null) => collect(['results' => $jikan->getUsernameById(new UsernameByIdRequest($requestParams->get('id')))])
         );
     }
 }

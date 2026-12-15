@@ -4,16 +4,14 @@ namespace App\Console\Commands\Indexer;
 
 use App\Http\HttpHelper;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
-use Jikan\Request\Schedule\ScheduleRequest;
 use Jikan\Request\Seasonal\SeasonalRequest;
-
 
 class CurrentSeasonIndexer extends Command
 {
     /**
      * The name and signature of the console command.
      *`
+     *
      * @var string
      */
     protected $signature = 'indexer:anime-current-season';
@@ -52,7 +50,7 @@ class CurrentSeasonIndexer extends Command
         $results = \json_decode(
             app('SerializerV4')->serialize(
                 app('JikanParser')
-                    ->getSeasonal(new SeasonalRequest()),
+                    ->getSeasonal(new SeasonalRequest),
                 'json'
             ),
             true
@@ -60,25 +58,28 @@ class CurrentSeasonIndexer extends Command
 
         if (HttpHelper::hasError($results)) {
             echo "FAILED: {$results->original['error']}\n";
+
             return;
         }
 
         $anime = $results['anime'];
+        $failed = 0;
         $itemCount = count($anime);
         echo "Anime in current season: {$itemCount} entries\n";
         foreach ($anime as $i => $entry) {
-            $url = env('APP_URL') . "/v4/anime/{$entry['mal_id']}";
-
-            file_get_contents($url);
-            sleep(3); // prevent rate-limit
+            $url = config('app.url')."/v4/anime/{$entry['mal_id']}";
 
             echo "Updating {$i}/{$itemCount} {$url} [{$entry['mal_id']} - {$entry['title']}] \n";
             try {
+                file_get_contents($url);
+                sleep(3); // prevent rate-limit
             } catch (\Exception $e) {
                 echo "[SKIPPED] Failed to fetch {$url}\n";
+                $failed++;
             }
         }
 
-        echo str_pad("Indexing complete", 100).PHP_EOL;
+        echo str_pad('Indexing complete', 100).PHP_EOL;
+        echo "{$failed} entries failed to update\n";
     }
 }

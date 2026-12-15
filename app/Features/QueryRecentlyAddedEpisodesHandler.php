@@ -3,27 +3,29 @@
 namespace App\Features;
 
 use App\Dto\QueryRecentlyAddedEpisodesCommand;
+use App\Models\CachedDocument;
+use App\Models\JikanApiModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
-use App\Support\CachedData;
 use Jikan\MyAnimeList\MalClient;
 use Jikan\Request\Watch\RecentEpisodesRequest;
 
 /**
- * @extends RequestHandlerWithScraperCache<QueryRecentlyAddedEpisodesCommand, JsonResponse>
+ * @extends DocumentLookupHandler<QueryRecentlyAddedEpisodesCommand, JsonResponse>
  */
-final class QueryRecentlyAddedEpisodesHandler extends RequestHandlerWithScraperCache
+final class QueryRecentlyAddedEpisodesHandler extends DocumentLookupHandler
 {
     public function requestClass(): string
     {
         return QueryRecentlyAddedEpisodesCommand::class;
     }
 
-    protected function getScraperData(string $requestFingerPrint, Collection $requestParams): CachedData
+    protected function document(Collection $requestParams): JikanApiModel
     {
-        return $this->scraperService->findList(
-            $requestFingerPrint,
-            fn(MalClient $jikan, ?int $page = null) => $jikan->getRecentEpisodes(new RecentEpisodesRequest())
+        return CachedDocument::resolve(
+            'watch',
+            CachedDocument::key('watch', 'episodes', 'recent'),
+            fn (MalClient $jikan, ?int $page = null) => $jikan->getRecentEpisodes(new RecentEpisodesRequest)
         );
     }
 }

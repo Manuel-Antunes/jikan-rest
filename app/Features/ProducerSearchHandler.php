@@ -12,7 +12,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 class ProducerSearchHandler extends SearchRequestHandler
 {
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function requestClass(): string
     {
@@ -20,7 +20,7 @@ class ProducerSearchHandler extends SearchRequestHandler
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     protected function renderResponse(LengthAwarePaginator $paginator)
     {

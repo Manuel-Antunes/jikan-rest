@@ -4,20 +4,20 @@ namespace App\Features;
 
 use App\Dto\AnimeVideosEpisodesLookupCommand;
 use App\Http\Resources\V4\AnimeEpisodesResource;
-use App\Support\CachedData;
+use App\Models\CachedDocument;
+use App\Models\JikanApiModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
 use Jikan\MyAnimeList\MalClient;
 use Jikan\Request\Anime\AnimeVideosEpisodesRequest;
 
-
 /**
- * @extends RequestHandlerWithScraperCache<AnimeVideosEpisodesLookupCommand, JsonResponse>
+ * @extends DocumentLookupHandler<AnimeVideosEpisodesLookupCommand, JsonResponse>
  */
-final class AnimeVideosEpisodesLookupHandler extends RequestHandlerWithScraperCache
+final class AnimeVideosEpisodesLookupHandler extends DocumentLookupHandler
 {
-    protected function resource(CachedData $results): JsonResource
+    protected function resource(JikanApiModel $results): JsonResource
     {
         return new AnimeEpisodesResource(
             $results
@@ -25,21 +25,22 @@ final class AnimeVideosEpisodesLookupHandler extends RequestHandlerWithScraperCa
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function requestClass(): string
     {
         return AnimeVideosEpisodesLookupCommand::class;
     }
 
-    protected function getScraperData(string $requestFingerPrint, Collection $requestParams): CachedData
+    protected function document(Collection $requestParams): JikanApiModel
     {
-        $id = $requestParams->get("id");
+        $id = $requestParams->get('id');
 
-        return $this->scraperService->findList(
-            $requestFingerPrint,
+        return CachedDocument::resolve(
+            'anime_videos_episodes',
+            CachedDocument::key('anime', $id, 'videos', 'episodes', $requestParams->get('page', 1)),
             fn (MalClient $jikan, ?int $page = null) => $jikan->getAnimeVideosEpisodes(new AnimeVideosEpisodesRequest($id, $page)),
-            $requestParams->get("page", 1)
+            $requestParams->get('page', 1)
         );
     }
 }

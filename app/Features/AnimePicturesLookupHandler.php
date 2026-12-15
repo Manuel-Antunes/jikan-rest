@@ -4,20 +4,18 @@ namespace App\Features;
 
 use App\Dto\AnimePicturesLookupCommand;
 use App\Http\Resources\V4\PicturesResource;
-use App\Support\CachedData;
+use App\Models\JikanApiModel;
+use App\Support\AnimeDocuments;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
-use Jikan\MyAnimeList\MalClient;
-use Jikan\Request\Anime\AnimePicturesRequest;
-
 
 /**
- * @extends RequestHandlerWithScraperCache<AnimePicturesLookupCommand, JsonResponse>
+ * @extends DocumentLookupHandler<AnimePicturesLookupCommand, JsonResponse>
  */
-final class AnimePicturesLookupHandler extends RequestHandlerWithScraperCache
+final class AnimePicturesLookupHandler extends DocumentLookupHandler
 {
-    protected function resource(CachedData $results): JsonResource
+    protected function resource(JikanApiModel $results): JsonResource
     {
         return new PicturesResource(
             $results
@@ -25,22 +23,17 @@ final class AnimePicturesLookupHandler extends RequestHandlerWithScraperCache
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function requestClass(): string
     {
         return AnimePicturesLookupCommand::class;
     }
 
-    protected function getScraperData(string $requestFingerPrint, Collection $requestParams): CachedData
+    protected function document(Collection $requestParams): JikanApiModel
     {
-        $id = $requestParams->get("id");
+        $id = $requestParams->get('id');
 
-        return $this->scraperService->findList(
-            $requestFingerPrint,
-            fn (MalClient $jikan, ?int $page = null) => collect(
-                ["pictures" => $jikan->getAnimePictures(new AnimePicturesRequest($id))]
-            )
-        );
+        return AnimeDocuments::part('pictures', (int) $id);
     }
 }

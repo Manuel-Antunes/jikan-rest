@@ -1,11 +1,15 @@
 <?php
+
 namespace App\Filters;
+
 use Illuminate\Database\Eloquent\Builder;
 
 abstract class BaseClause
 {
     protected $query;
+
     protected $filter;
+
     protected $values;
 
     public function __construct($values, $filter)
@@ -18,7 +22,7 @@ abstract class BaseClause
     {
         $query = $nextFilter($query);
 
-        if(static::validate($this->values) === false) {
+        if (static::validate($this->values) === false) {
             return $query;
         }
 

@@ -14,7 +14,7 @@ trait UsesMakesHttpRequestsEx
 
     protected function getBaseUri(): string
     {
-        return "/";
+        return '/';
     }
 
     public function assertStatus(int|string $status): TestResponse
@@ -22,14 +22,10 @@ trait UsesMakesHttpRequestsEx
         return $this->lastResponse->assertStatus($status);
     }
 
-    /**
-     * @param array $params
-     * @return array
-     */
     public function getJsonResponse(array $params, ?string $baseUri = null): array
     {
         $parameters = http_build_query($params);
-        $uri = $baseUri ?? $this->getBaseUri() . "?" . $parameters;
+        $uri = $baseUri ?? $this->getBaseUri().'?'.$parameters;
 
         $this->lastResponse = $this->get($uri);
 

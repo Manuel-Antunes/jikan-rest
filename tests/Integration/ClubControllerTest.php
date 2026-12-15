@@ -4,21 +4,21 @@
 
 namespace Tests\Integration;
 
-use App\Club;
-use Tests\Concerns\UsesScoutFlush;
+use App\Models\Club;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\UsesScoutFlush;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Tests\IntegrationTestCase;
 
 class ClubControllerTest extends IntegrationTestCase
 {
-    use UsesSyntheticMongoDbTransaction;
     use UsesScoutFlush;
+    use UsesSyntheticMongoDbTransaction;
 
-    public function testMain()
+    public function test_main()
     {
         Club::factory()->createOne([
-            "mal_id" => 1
+            'mal_id' => 1,
         ]);
         $this->get('/v4/clubs/1')
             ->assertStatus(200)
@@ -38,24 +38,24 @@ class ClubControllerTest extends IntegrationTestCase
             ]]);
     }
 
-    public function testMembers()
+    public function test_members()
     {
         $dummyUsername = $this->faker->userName();
-        $document = $this->dummyResultsDocument('/v4/clubs/1/members', 'clubs', [
+        $document = $this->dummyResultsDocument('clubs:1:members:1', [
             [
-                "username" => $this->faker->userName(),
-                "url" => "https://myanimelist.net/profile/" . $dummyUsername,
-                "images" => [
-                    "jpg" => [
-                        "image_url" => "http://httpbin.org/get"
+                'username' => $this->faker->userName(),
+                'url' => 'https://myanimelist.net/profile/'.$dummyUsername,
+                'images' => [
+                    'jpg' => [
+                        'image_url' => 'http://httpbin.org/get',
                     ],
-                    "webp" => [
-                        "image_url" => "http://httpbin.org/get"
-                    ]
-                ]
-            ]
+                    'webp' => [
+                        'image_url' => 'http://httpbin.org/get',
+                    ],
+                ],
+            ],
         ]);
-        DB::table("clubs_members")->insert($document);
+        DB::table('clubs_members')->insert($document);
         $this->get('/v4/clubs/1/members')
             ->assertStatus(200)
             ->assertJsonStructure([
@@ -69,14 +69,14 @@ class ClubControllerTest extends IntegrationTestCase
                         'url',
                         'images' => [
                             'jpg' => [
-                                'image_url'
+                                'image_url',
                             ],
                             'webp' => [
-                                'image_url'
-                            ]
+                                'image_url',
+                            ],
                         ],
-                    ]
-                ]
+                    ],
+                ],
             ]);
     }
 

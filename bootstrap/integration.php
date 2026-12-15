@@ -6,7 +6,7 @@ use Testcontainers\Modules\MongoDBContainer;
 use Tests\Support\Containers\TypesenseContainer;
 
 // Mantém a configuração de testes que você já possui.
-require __DIR__ . '/tests.php';
+require __DIR__.'/tests.php';
 
 // Inicia um único MongoDB para toda a execução da suíte.
 $mongo = (new MongoDBContainer(
@@ -35,7 +35,7 @@ register_shutdown_function(
 );
 
 // Inicia um único Typesense para toda a execução da suíte.
-$typesense = (new TypesenseContainer())->start();
+$typesense = (new TypesenseContainer)->start();
 
 // Disponibiliza a conexão para todas as aplicações Laravel
 // inicializadas durante a execução dos testes.

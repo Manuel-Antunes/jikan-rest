@@ -1,0 +1,10 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+    - phpstan-baseline.neon
+
+parameters:
+    level: 5
+    paths:
+        - app
+    reportUnmatchedIgnoredErrors: false # the baseline is a ceiling; the legacy code is being fixed under it
+    tmpDir: target/phpstan

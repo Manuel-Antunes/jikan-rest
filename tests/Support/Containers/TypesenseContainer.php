@@ -15,10 +15,10 @@ final class TypesenseContainer extends GenericContainer
 
     public function __construct(string $version = '0.24.1')
     {
-        parent::__construct('docker.io/typesense/typesense:' . $version);
+        parent::__construct('docker.io/typesense/typesense:'.$version);
 
         $this
-            ->withExposedPorts(self::PORT . '/tcp')
+            ->withExposedPorts(self::PORT.'/tcp')
             ->withTmpfs('/data')
             ->withCommand([
                 '--data-dir', '/data',

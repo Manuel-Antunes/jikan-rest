@@ -4,9 +4,8 @@ namespace App\Features;
 
 use App\Dto\UserStatisticsLookupCommand;
 use App\Http\Resources\V4\ProfileStatisticsResource;
-use App\Support\CachedData;
+use App\Models\JikanApiModel;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Collection;
 
 /**
  * @extends UserLookupHandler<UserStatisticsLookupCommand>
@@ -18,7 +17,7 @@ final class UserStatisticsLookupHandler extends UserLookupHandler
         return UserStatisticsLookupCommand::class;
     }
 
-    protected function resource(CachedData $results): JsonResource
+    protected function resource(JikanApiModel $results): JsonResource
     {
         return new ProfileStatisticsResource($results);
     }

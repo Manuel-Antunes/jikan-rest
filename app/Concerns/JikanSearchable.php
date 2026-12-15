@@ -7,27 +7,40 @@ use Laravel\Scout\Searchable;
 
 trait JikanSearchable
 {
-    use Searchable;
     use JikanSearchHelpers;
+    use Searchable;
+
+    public function searchableAs(): string
+    {
+        return strtolower($this->table).'_index'.(app()->environment('testing') ? '_testing' : '');
+    }
+
+    public function getScoutKey(): mixed
+    {
+        return $this->mal_id;
+    }
+
+    public function getScoutKeyName(): mixed
+    {
+        return 'mal_id';
+    }
 
     /**
      * The Typesense search parameters that are specific to this model.
-     *
-     * @return array
      */
     public function typesenseSearchParameters(): array
     {
-        $settings = config('scout.typesense.model-settings.' . static::class . '.search-parameters', []);
+        $settings = config('scout.typesense.model-settings.'.static::class.'.search-parameters', []);
 
         $parameters = [];
 
         foreach (['query_by', 'query_by_weights', 'sort_by'] as $key) {
-            if (!empty($settings[$key])) {
+            if (! empty($settings[$key])) {
                 $parameters[$key] = $settings[$key];
             }
         }
 
-        if (!isset($parameters['sort_by'])) {
+        if (! isset($parameters['sort_by'])) {
             $parameters['sort_by'] = '_text_match:desc';
         }
 
@@ -38,10 +51,6 @@ trait JikanSearchable
      * The MongoDB query builder does not support whereIntegerInRaw. The ids are
      * always cast to integers here because mal_id is stored as a string in the
      * index, while the MongoDB documents use integer ids.
-     *
-     * @param  \Laravel\Scout\Builder  $builder
-     * @param  array  $ids
-     * @return \Illuminate\Database\Eloquent\Builder
      */
     public function queryScoutModelsByIds(Builder $builder, array $ids): \Illuminate\Database\Eloquent\Builder
     {

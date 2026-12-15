@@ -1,7 +1,11 @@
 # Laravel 13 migration notes (Phase A)
 
-Decisions taken while finishing the Lumen → Laravel 13 runtime migration described in
-`docs/lighthouse-jikan-integration-plan.md`. Each item follows the plan's rule: port the Lumen
+> Historical notes of the Lumen → Laravel 13 move. Since then the repositories, `DefaultCachedScraperService`,
+> `CachedData` and the search-service hierarchy were removed (Eloquent models, `HasCrawlerSync`, `CachedDocument` and two
+> Scout engines replaced them) and the GraphQL plan below was superseded by `MIGRATION_PLAN.md`.
+
+Decisions taken while finishing the Lumen → Laravel 13 runtime migration described in the
+first integration plan (superseded by `MIGRATION_PLAN.md`). Each item follows the plan's rule: port the Lumen
 responsibility, or document why a Lumen-only piece was removed.
 
 ## Dependency resolution
@@ -51,8 +55,8 @@ responsibility, or document why a Lumen-only piece was removed.
   `EncryptCookies`/`StartSession` the old app never had.
 - `JIKAN_PARSER_VERSION` is defined in `bootstrap/app.php` and `bootstrap/tests.php` from
   `Jean85\PrettyVersions`.
-- Middleware aliases (`microcaching`, `source-health-monitor`, `cache-ttl`) and the conditional
-  `Insights` global middleware are registered in `withMiddleware`. CORS keeps its `CORS_MIDDLEWARE`
+- Middleware aliases (`microcaching`, `source-health-monitor`, `cache-ttl`) are registered in
+  `withMiddleware`. CORS keeps its `CORS_MIDDLEWARE`
   env gate through `config/cors.php` (`paths` empty when disabled) and the framework's default
   `HandleCors` — the Lumen `CorsMiddleware` wrapper (which existed only to re-wrap responses for
   Lumen's response factory) was removed.

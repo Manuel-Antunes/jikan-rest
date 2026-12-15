@@ -2,36 +2,29 @@
 
 namespace App\Features;
 
-use App\Contracts\CharacterRepository;
+use App\Concerns\ResolvesPaginatorParams;
 use App\Contracts\RequestHandler;
 use App\Dto\QueryTopCharactersCommand;
 use App\Http\Resources\V4\CharacterCollection;
-use App\Services\QueryBuilderPaginatorService;
+use App\Models\Character;
 
 /**
  * @implements RequestHandler<QueryTopCharactersCommand, CharacterCollection>
  */
 final class QueryTopCharactersHandler implements RequestHandler
 {
-    public function __construct(
-        private readonly CharacterRepository $repository,
-        private readonly QueryBuilderPaginatorService $paginatorService
-    )
-    {
-    }
+    use ResolvesPaginatorParams;
 
     /**
-     * @param QueryTopCharactersCommand $request
-     * @return CharacterCollection
+     * @param  QueryTopCharactersCommand  $request
      */
     public function handle($request): CharacterCollection
     {
         $requestParams = collect($request->all());
-        $topItemsQuery = $this->repository->topCharacters()->filter($requestParams);
+        ['limit' => $limit, 'page' => $page] = $this->getPaginatorParams($requestParams->get('limit'), $requestParams->get('page'));
+        $topItemsQuery = Character::query()->top()->filter($requestParams);
 
-        $results = $this->paginatorService->paginate(
-            $topItemsQuery, $requestParams->get("limit"), $requestParams->get("page")
-        );
+        $results = $topItemsQuery->paginate($limit, ['*'], 'page', $page);
 
         return new CharacterCollection($results);
     }

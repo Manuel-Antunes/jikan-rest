@@ -8,16 +8,16 @@ namespace Tests\Concerns;
 trait UsesScoutFlush
 {
     protected array $searchIndexModelCleanupList = [
-        "App\\Anime",
-        "App\\Manga",
-        "App\\Character",
-        "App\\GenreAnime",
-        "App\\GenreManga",
-        "App\\Person",
-        "App\\Club",
-        "App\\Magazine",
-        "App\\Producers",
-        "App\\Profile",
+        'App\\Models\\Anime',
+        'App\\Models\\Manga',
+        'App\\Models\\Character',
+        'App\\Models\\GenreAnime',
+        'App\\Models\\GenreManga',
+        'App\\Models\\Person',
+        'App\\Models\\Club',
+        'App\\Models\\Magazine',
+        'App\\Models\\Producers',
+        'App\\Models\\Profile',
     ];
 
     protected function setUpUsesScoutFlush(): void
@@ -30,10 +30,9 @@ trait UsesScoutFlush
         $this->runScoutFlush();
     }
 
-
     private function runScoutFlush(): void
     {
-        if (in_array(config('scout.driver'), [null, 'null', 'none'], true)) {
+        if (in_array(config('scout.driver'), [null, 'null', 'none', 'mongo'], true)) {
             return;
         }
 

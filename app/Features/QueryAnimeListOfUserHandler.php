@@ -5,7 +5,8 @@ namespace App\Features;
 use App\Dto\QueryAnimeListOfUserCommand;
 use App\Http\Resources\V4\UserProfileAnimeListCollection;
 use App\Http\Resources\V4\UserProfileAnimeListResource;
-use App\Support\CachedData;
+use App\Models\CachedDocument;
+use App\Models\JikanApiModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
@@ -13,30 +14,33 @@ use Jikan\MyAnimeList\MalClient;
 use Jikan\Request\User\UserAnimeListRequest;
 
 /**
- * @extends RequestHandlerWithScraperCache<QueryAnimeListOfUserCommand, JsonResponse>
+ * @extends DocumentLookupHandler<QueryAnimeListOfUserCommand, JsonResponse>
  */
-final class QueryAnimeListOfUserHandler extends RequestHandlerWithScraperCache
+final class QueryAnimeListOfUserHandler extends DocumentLookupHandler
 {
     /**
-     * @param QueryAnimeListOfUserCommand $request
+     * @param  QueryAnimeListOfUserCommand  $request
      * @return JsonResponse
      */
     public function handle($request)
     {
-        $requestParams = collect(["jikanParserRequest" => $request->toJikanParserRequest()]);
+        $requestParams = collect([
+            'username' => $request->username,
+            'jikanParserRequest' => $request->toJikanParserRequest(),
+        ]);
         $requestFingerPrint = $request->getFingerPrint();
-        $results = $this->getScraperData($requestFingerPrint, $requestParams);
+        $results = $this->document($requestParams);
 
         return $this->renderResponse($requestFingerPrint, $results);
     }
 
-    public function resource(CachedData $results): JsonResource
+    public function resource(JikanApiModel $results): JsonResource
     {
-        if ($results->isEmpty() || count($results->get("anime")) === 0) {
+        if (count($results['anime']) === 0) {
             return new UserProfileAnimeListCollection([]);
         }
 
-        $listResults = $results->get("anime");
+        $listResults = $results['anime'];
         foreach ($listResults as &$result) {
             $result = (new UserProfileAnimeListResource($result));
         }
@@ -45,23 +49,25 @@ final class QueryAnimeListOfUserHandler extends RequestHandlerWithScraperCache
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function requestClass(): string
     {
         return QueryAnimeListOfUserCommand::class;
     }
 
-    protected function getScraperData(string $requestFingerPrint, Collection $requestParams): CachedData
+    protected function document(Collection $requestParams): JikanApiModel
     {
         /**
          * @var UserAnimeListRequest $jikanParserRequest
          */
-        $jikanParserRequest = $requestParams->get("jikanParserRequest");
-        return $this->scraperService->findList(
-            $requestFingerPrint,
-            fn(MalClient $jikan, ?int $page = null) => ["anime" => $jikan->getUserAnimeList($jikanParserRequest)],
-            $requestParams->get("page", 1)
+        $jikanParserRequest = $requestParams->get('jikanParserRequest');
+
+        return CachedDocument::resolve(
+            'users_animelist',
+            CachedDocument::key('users', $requestParams->get('username'), 'animelist', sha1($jikanParserRequest->getPath())),
+            fn (MalClient $jikan, ?int $page = null) => ['anime' => $jikan->getUserAnimeList($jikanParserRequest)],
+            $requestParams->get('page', 1)
         );
     }
 }

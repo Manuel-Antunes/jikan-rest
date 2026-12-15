@@ -11,9 +11,8 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
  */
 final class ClubSearchHandler extends SearchRequestHandler
 {
-
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function requestClass(): string
     {
@@ -21,7 +20,7 @@ final class ClubSearchHandler extends SearchRequestHandler
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     protected function renderResponse(LengthAwarePaginator $paginator)
     {

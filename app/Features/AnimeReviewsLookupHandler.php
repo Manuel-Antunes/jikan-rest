@@ -3,10 +3,10 @@
 namespace App\Features;
 
 use App\Dto\AnimeReviewsLookupCommand;
-use App\Enums\MediaReviewsSortEnum;
 use App\Features\Concerns\ResolvesMediaReviewParams;
 use App\Http\Resources\V4\ReviewsResource;
-use App\Support\CachedData;
+use App\Models\CachedDocument;
+use App\Models\JikanApiModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
@@ -14,37 +14,38 @@ use Jikan\MyAnimeList\MalClient;
 use Jikan\Request\Anime\AnimeReviewsRequest;
 
 /**
- * @extends RequestHandlerWithScraperCache<AnimeReviewsLookupCommand, JsonResponse>
+ * @extends DocumentLookupHandler<AnimeReviewsLookupCommand, JsonResponse>
  */
-final class AnimeReviewsLookupHandler extends RequestHandlerWithScraperCache
+final class AnimeReviewsLookupHandler extends DocumentLookupHandler
 {
     use ResolvesMediaReviewParams;
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function requestClass(): string
     {
         return AnimeReviewsLookupCommand::class;
     }
 
-    protected function resource(CachedData $results): JsonResource
+    protected function resource(JikanApiModel $results): JsonResource
     {
         return new ReviewsResource($results);
     }
 
-    protected function getScraperData(string $requestFingerPrint, Collection $requestParams): CachedData
+    protected function document(Collection $requestParams): JikanApiModel
     {
         $reviewRequestParams = $this->getReviewRequestParams($requestParams);
         // import array members as variables into the current scope's symbol table
         extract($reviewRequestParams);
 
-        return $this->scraperService->findList(
-            $requestFingerPrint,
+        return CachedDocument::resolve(
+            'anime_reviews',
+            CachedDocument::key('anime', $id, 'reviews', $page, $sort, $spoilers, $preliminary),
             fn (MalClient $jikan, ?int $page = null) => $jikan->getAnimeReviews(new AnimeReviewsRequest(
                 $id, $page, $sort, $spoilers, $preliminary
             )),
-            $requestParams->get("page", 1)
+            $requestParams->get('page', 1)
         );
     }
 }

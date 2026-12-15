@@ -4,7 +4,7 @@
 
 namespace Tests\Integration;
 
-use App\Anime;
+use App\Models\Anime;
 use Illuminate\Support\Facades\DB;
 use Tests\Concerns\UsesScoutFlush;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
@@ -12,8 +12,8 @@ use Tests\IntegrationTestCase;
 
 class AnimeControllerTest extends IntegrationTestCase
 {
-    use UsesSyntheticMongoDbTransaction;
     use UsesScoutFlush;
+    use UsesSyntheticMongoDbTransaction;
 
     protected function setUp(): void
     {
@@ -24,34 +24,34 @@ class AnimeControllerTest extends IntegrationTestCase
         ];
     }
 
-    public function testMain()
+    public function test_main()
     {
         Anime::factory(1)->createOne([
-            "mal_id" => 1,
-            "studios" => [
+            'mal_id' => 1,
+            'studios' => [
                 [
                     'mal_id' => 18,
                     'type' => 'anime',
                     'name' => 'Toei Animation',
                     'url' => 'https://myanimelist.net/anime/producer/18/Toei_Animation',
-                ]
+                ],
             ],
-            "producers" => [
+            'producers' => [
                 [
                     'mal_id' => 16,
                     'type' => 'anime',
                     'name' => 'TV Tokyo',
                     'url' => 'https://myanimelist.net/anime/producer/16/TV_Tokyo',
-                ]
+                ],
             ],
-            "licensors" => [
+            'licensors' => [
                 [
                     'mal_id' => 102,
                     'type' => 'anime',
                     'name' => 'Funimation',
                     'url' => 'https://myanimelist.net/anime/producer/102/Funimation',
-                ]
-            ]
+                ],
+            ],
         ]);
         $this->getJson('/v4/anime/1')
             ->assertStatus(200)
@@ -62,12 +62,12 @@ class AnimeControllerTest extends IntegrationTestCase
                     'jpg' => [
                         'image_url',
                         'small_image_url',
-                        'large_image_url'
+                        'large_image_url',
                     ],
                     'webp' => [
                         'image_url',
                         'small_image_url',
-                        'large_image_url'
+                        'large_image_url',
                     ],
                 ],
                 'trailer' => [
@@ -80,7 +80,7 @@ class AnimeControllerTest extends IntegrationTestCase
                         'medium_image_url',
                         'large_image_url',
                         'maximum_image_url',
-                    ]
+                    ],
                 ],
                 'title',
                 'title_english',
@@ -98,15 +98,15 @@ class AnimeControllerTest extends IntegrationTestCase
                         'from' => [
                             'day',
                             'month',
-                            'year'
+                            'year',
                         ],
                         'to' => [
                             'day',
                             'month',
-                            'year'
-                        ]
+                            'year',
+                        ],
                     ],
-                    'string'
+                    'string',
                 ],
                 'duration',
                 'rating',
@@ -124,47 +124,47 @@ class AnimeControllerTest extends IntegrationTestCase
                     'day',
                     'time',
                     'timezone',
-                    'string'
+                    'string',
                 ],
                 'producers' => [
                     [
                         'mal_id',
                         'type',
                         'name',
-                        'url'
-                    ]
+                        'url',
+                    ],
                 ],
                 'licensors' => [
                     [
                         'mal_id',
                         'type',
                         'name',
-                        'url'
-                    ]
+                        'url',
+                    ],
                 ],
                 'studios' => [
                     [
                         'mal_id',
                         'type',
                         'name',
-                        'url'
-                    ]
+                        'url',
+                    ],
                 ],
                 'genres' => [
                     [
                         'mal_id',
                         'type',
                         'name',
-                        'url'
-                    ]
+                        'url',
+                    ],
                 ],
             ]]);
     }
 
-    public function testCharacters()
+    public function test_characters()
     {
         // let's avoid sending request to MAL in tests
-        $this->givenDummyCharactersStaffData("/v4/anime/1/characters", "anime");
+        $this->givenDummyCharactersStaffData('anime:1:characters', 'anime');
 
         $this->getJson('/v4/anime/1/characters')
             ->assertStatus(200)
@@ -195,18 +195,18 @@ class AnimeControllerTest extends IntegrationTestCase
                                         'image_url',
                                     ],
                                 ],
-                                'name'
+                                'name',
                             ],
-                            'language'
-                        ]
-                    ]
-                ]
+                            'language',
+                        ],
+                    ],
+                ],
             ]]);
     }
 
-    public function testStaff()
+    public function test_staff()
     {
-        $this->givenDummyCharactersStaffData('/v4/anime/1/staff', "anime");
+        $this->givenDummyCharactersStaffData('anime:1:characters', 'anime');
         $this->getJson('/v4/anime/1/staff')
             ->assertStatus(200)
             ->assertJsonStructure(['data' => [
@@ -218,34 +218,34 @@ class AnimeControllerTest extends IntegrationTestCase
                                 'image_url',
                             ],
                         ],
-                        'name'
+                        'name',
                     ],
-                    'positions'
-                ]
+                    'positions',
+                ],
             ]]);
     }
 
     private function dummyEpisode(): array
     {
         return [
-            "mal_id" => 301,
-            "url" => "https://myanimelist.net/anime/516/Keroro_Gunsou/episode/301",
-            "title" => "Tamama, Exiled from the Nishizawa House, Sir? / Momoka: A Chocolate ",
-            "title_japanese" => null,
-            "title_romanji" => null,
-            "aired" => null,
-            "filler" => false,
-            "recap" => false,
-            "score" => 4.5,
-            "forum_url" => null
+            'mal_id' => 301,
+            'url' => 'https://myanimelist.net/anime/516/Keroro_Gunsou/episode/301',
+            'title' => 'Tamama, Exiled from the Nishizawa House, Sir? / Momoka: A Chocolate ',
+            'title_japanese' => null,
+            'title_romanji' => null,
+            'aired' => null,
+            'filler' => false,
+            'recap' => false,
+            'score' => 4.5,
+            'forum_url' => null,
         ];
     }
 
-    public function testEpisodesOne()
+    public function test_episodes_one()
     {
-        DB::table("anime_episodes")->insert(
-            $this->dummyResultsDocument("/v4/anime/1/episodes", "anime", [
-                $this->dummyEpisode()
+        DB::table('anime_episodes')->insert(
+            $this->dummyResultsDocument('anime:1:episodes:1', [
+                $this->dummyEpisode(),
             ])
         );
         $this->get('/v4/anime/1/episodes')
@@ -266,18 +266,17 @@ class AnimeControllerTest extends IntegrationTestCase
                         'score',
                         'filler',
                         'recap',
-                        'forum_url'
-                    ]
-                ]
+                        'forum_url',
+                    ],
+                ],
             ]);
     }
 
-    public function testEpisodesTwo()
+    public function test_episodes_two()
     {
-        DB::table("anime_episodes")->insert(
+        DB::table('anime_episodes')->insert(
             $this->dummyResultsDocument(
-                "/v4/anime/21/episodes?page=2",
-                "anime",
+                'anime:21:episodes:2',
                 array_fill(0, 24, $this->dummyEpisode()),
                 true,
                 2
@@ -301,15 +300,15 @@ class AnimeControllerTest extends IntegrationTestCase
                         'score',
                         'filler',
                         'recap',
-                        'forum_url'
-                    ]
-                ]
+                        'forum_url',
+                    ],
+                ],
             ]);
     }
 
-    public function testEpisode()
+    public function test_episode()
     {
-        $document = $this->dummyScraperResultDocument('/v4/anime/21/episodes/1', "anime", [
+        $document = $this->dummyScraperResultDocument('anime:21:episode:1', [
             'mal_id' => 1,
             'url' => 'https://myanimelist.net/anime/21/One_Piece/episode/1',
             'title' => 'I\'m Luffy! The Man Who\'s Gonna Be King of the Pirates!',
@@ -319,9 +318,9 @@ class AnimeControllerTest extends IntegrationTestCase
             'aired' => '1999-10-20T00:00:00+09:00',
             'filler' => false,
             'recap' => false,
-            'synopsis' => 'The series begins with an attack'
+            'synopsis' => 'The series begins with an attack',
         ]);
-        DB::table("anime_episode")->insert($document);
+        DB::table('anime_episode')->insert($document);
         $this->get('/v4/anime/21/episodes/1')
             ->assertStatus(200)
             ->assertJsonStructure([
@@ -337,13 +336,13 @@ class AnimeControllerTest extends IntegrationTestCase
                     'filler',
                     'recap',
                     'synopsis',
-                ]
+                ],
             ]);
     }
 
-    public function testNews()
+    public function test_news()
     {
-        $document = $this->dummyResultsDocument('/v4/anime/1/news', 'anime', [[
+        $document = $this->dummyResultsDocument('anime:1:news:1', [[
             'mal_id' => 60609964,
             'url' => 'https://myanimelist.net/news/60609964',
             'title' => 'North American Anime & Manga Releases for September',
@@ -359,7 +358,7 @@ class AnimeControllerTest extends IntegrationTestCase
             'comments' => 0,
             'excerpt' => 'Here are the North American anime & manga releases for September Week 1: September 1 - 7 Anime Releases Africa no Salaryman (TV) (Africa Salaryman) Complete Coll...',
         ]]);
-        DB::table("anime_news")->insert($document);
+        DB::table('anime_news')->insert($document);
         $this->get('/v4/anime/1/news')
             ->assertStatus(200)
             ->assertJsonStructure([
@@ -382,17 +381,16 @@ class AnimeControllerTest extends IntegrationTestCase
                             ],
                         ],
                         'comments',
-                        'excerpt'
-                    ]
-                ]
+                        'excerpt',
+                    ],
+                ],
             ]);
     }
 
-    public function testPictures()
+    public function test_pictures()
     {
         $document = $this->dummyScraperResultDocument(
-            '/v4/anime/1/pictures',
-            'anime',
+            'anime:1:pictures',
             [[
                 'jpg' => [
                     'image_url' => 'https://cdn.myanimelist.net/images/anime/7/3791.jpg',
@@ -407,7 +405,7 @@ class AnimeControllerTest extends IntegrationTestCase
             ]],
             'pictures'
         );
-        DB::table("anime_pictures")->insert($document);
+        DB::table('anime_pictures')->insert($document);
         $this->get('/v4/anime/1/pictures')
             ->assertStatus(200)
             ->assertJsonStructure([
@@ -422,17 +420,16 @@ class AnimeControllerTest extends IntegrationTestCase
                             'image_url',
                             'large_image_url',
                             'small_image_url',
-                        ]
-                    ]
-                ]
+                        ],
+                    ],
+                ],
             ]);
     }
 
-    public function testVideos()
+    public function test_videos()
     {
         $document = $this->dummyScraperResultDocument(
-            '/v4/anime/1/videos',
-            'anime',
+            'anime:1:videos',
             [
                 'promo' => [
                     [
@@ -449,7 +446,7 @@ class AnimeControllerTest extends IntegrationTestCase
                                 'maximum_image_url' => 'https://img.youtube.com/vi/qig4KOK2R2g/maxresdefault.jpg',
                             ],
                         ],
-                    ]
+                    ],
                 ],
                 'episodes' => [
                     [
@@ -462,7 +459,7 @@ class AnimeControllerTest extends IntegrationTestCase
                                 'image_url' => 'https://img1.ak.crunchyroll.com/i/spire1-tmb/191b230426f0b0e6568b4ca6edab47321473136587_large.jpg',
                             ],
                         ],
-                    ]
+                    ],
                 ],
                 'music_videos' => [
                     [
@@ -483,8 +480,8 @@ class AnimeControllerTest extends IntegrationTestCase
                             'title' => '"heavenly blue"',
                             'author' => 'Kalafina',
                         ],
-                    ]
-                ]
+                    ],
+                ],
             ]
         );
         DB::table('anime_videos')->insert($document);
@@ -504,9 +501,9 @@ class AnimeControllerTest extends IntegrationTestCase
                                 'medium_image_url',
                                 'large_image_url',
                                 'maximum_image_url',
-                            ]
+                            ],
                         ],
-                    ]
+                    ],
                 ],
                 'episodes' => [
                     [
@@ -519,7 +516,7 @@ class AnimeControllerTest extends IntegrationTestCase
                                 'image_url',
                             ],
                         ],
-                    ]
+                    ],
                 ],
                 'music_videos' => [
                     [
@@ -540,16 +537,15 @@ class AnimeControllerTest extends IntegrationTestCase
                             'title',
                             'author',
                         ],
-                    ]
-                ]
+                    ],
+                ],
             ]]);
     }
 
-    public function testStats()
+    public function test_stats()
     {
         $document = $this->dummyScraperResultDocument(
-            '/v4/anime/21/statistics',
-            "anime",
+            'anime:21:stats',
             [
                 'watching' => 1293641,
                 'completed' => 37,
@@ -571,7 +567,7 @@ class AnimeControllerTest extends IntegrationTestCase
                 ],
             ]
         );
-        DB::table("anime_stats")->insert($document);
+        DB::table('anime_stats')->insert($document);
         $this->get('/v4/anime/21/statistics')
             ->assertStatus(200)
             ->assertJsonStructure(['data' => [
@@ -585,15 +581,15 @@ class AnimeControllerTest extends IntegrationTestCase
                     [
                         'score',
                         'votes',
-                        'percentage'
-                    ]
-                ]
+                        'percentage',
+                    ],
+                ],
             ]]);
     }
 
-    public function testForum()
+    public function test_forum()
     {
-        $document = $this->dummyScraperResultDocument('/v4/anime/1/forum', "anime", [
+        $document = $this->dummyScraperResultDocument('anime:1:forum:all', [
             [
                 'mal_id' => 2022869,
                 'url' => 'https://myanimelist.net/forum/?topicid=2022869',
@@ -608,9 +604,9 @@ class AnimeControllerTest extends IntegrationTestCase
                     'author_url' => 'https://myanimelist.net/profile/Bacon_and_Eggs',
                     'date' => '2022-06-19T06:26:00+00:00',
                 ],
-            ]
-        ], "topics");
-        DB::table("anime_forum")->insert($document);
+            ],
+        ], 'topics');
+        DB::table('anime_forum')->insert($document);
         $this->get('/v4/anime/1/forum')
             ->assertStatus(200)
             ->assertJsonStructure([
@@ -627,27 +623,27 @@ class AnimeControllerTest extends IntegrationTestCase
                             'url',
                             'author_username',
                             'author_url',
-                            'date'
-                        ]
-                    ]
-                ]
+                            'date',
+                        ],
+                    ],
+                ],
             ]);
     }
 
-    public function testMoreInfo()
+    public function test_more_info()
     {
-        $document = $this->dummyScraperResultDocument('/v4/anime/1/moreinfo', "anime", ["moreinfo" => "asd"]);
-        DB::table("anime_moreinfo")->insert($document);
+        $document = $this->dummyScraperResultDocument('anime:1:moreinfo', ['moreinfo' => 'asd']);
+        DB::table('anime_moreinfo')->insert($document);
         $this->get('/v4/anime/1/moreinfo')
             ->assertStatus(200)
             ->assertJsonStructure(['data' => [
-                'moreinfo'
+                'moreinfo',
             ]]);
     }
 
-    public function testReviewsOne()
+    public function test_reviews_one()
     {
-        $document = $this->dummyResultsDocument('/v4/anime/1/reviews', "anime", [
+        $document = $this->dummyResultsDocument('anime:1:reviews:1:mostVoted:0:0', [
             [
                 'mal_id' => 7406,
                 'url' => 'https://myanimelist.net/reviews.php?id=7406',
@@ -670,7 +666,7 @@ class AnimeControllerTest extends IntegrationTestCase
                 ],
                 'is_spoiler' => false,
                 'is_preliminary' => false,
-                'episodes_watched' => NULL,
+                'episodes_watched' => null,
                 'user' => [
                     'url' => 'https://myanimelist.net/profile/TheLlama',
                     'username' => 'TheLlama',
@@ -683,9 +679,9 @@ class AnimeControllerTest extends IntegrationTestCase
                         ],
                     ],
                 ],
-            ]
+            ],
         ]);
-        DB::table("anime_reviews")->insert($document);
+        DB::table('anime_reviews')->insert($document);
         $this->get('/v4/anime/1/reviews')
             ->assertStatus(200)
             ->assertJsonStructure([
@@ -717,13 +713,13 @@ class AnimeControllerTest extends IntegrationTestCase
                                     'image_url',
                                 ],
                             ],
-                        ]
-                    ]
-                ]
+                        ],
+                    ],
+                ],
             ]);
     }
 
-    public function testReviewsTwo()
+    public function test_reviews_two()
     {
         $this->mockJikanParserWith404RespondingUpstream();
         $this->get('/v4/anime/1/reviews?page=100')
@@ -732,13 +728,13 @@ class AnimeControllerTest extends IntegrationTestCase
                 'status',
                 'type',
                 'message',
-                'error'
+                'error',
             ]);
     }
 
-    public function testRecommendations()
+    public function test_recommendations()
     {
-        $document = $this->dummyScraperResultDocument('/v4/anime/1/recommendations', 'anime', [
+        $document = $this->dummyScraperResultDocument('anime:1:recommendations', [
             'recommendations' => [
                 [
                     'entry' => [
@@ -760,8 +756,8 @@ class AnimeControllerTest extends IntegrationTestCase
                     ],
                     'url' => 'https://myanimelist.net/recommendations/anime/1-205',
                     'votes' => 118,
-                ]
-            ]
+                ],
+            ],
         ]);
         DB::table('anime_recommendations')->insert($document);
         $this->get('/v4/anime/1/recommendations')
@@ -776,26 +772,26 @@ class AnimeControllerTest extends IntegrationTestCase
                                 'jpg' => [
                                     'image_url',
                                     'small_image_url',
-                                    'large_image_url'
+                                    'large_image_url',
                                 ],
                                 'webp' => [
                                     'image_url',
                                     'small_image_url',
-                                    'large_image_url'
+                                    'large_image_url',
                                 ],
                             ],
-                            'title'
+                            'title',
                         ],
                         'url',
                         'votes',
-                    ]
-                ]
+                    ],
+                ],
             ]);
     }
 
-    public function testAnimeUserUpdates()
+    public function test_anime_user_updates()
     {
-        $document = $this->dummyResultsDocument('/v4/anime/1/userupdates', 'anime', [
+        $document = $this->dummyResultsDocument('anime:1:userupdates:1', [
             [
                 'user' => [
                     'username' => 'Mar-E',
@@ -809,14 +805,14 @@ class AnimeControllerTest extends IntegrationTestCase
                         ],
                     ],
                 ],
-                'score' => NULL,
+                'score' => null,
                 'status' => 'Watching',
                 'episodes_seen' => 16,
                 'episodes_total' => 26,
                 'date' => '2023-01-31T22:34:00+00:00',
-            ]
+            ],
         ]);
-        DB::table("anime_userupdates")->insert($document);
+        DB::table('anime_userupdates')->insert($document);
         $this->get('/v4/anime/1/userupdates')
             ->assertStatus(200)
             ->assertJsonStructure([
@@ -842,24 +838,24 @@ class AnimeControllerTest extends IntegrationTestCase
                         'status',
                         'episodes_seen',
                         'episodes_total',
-                        'date'
-                    ]
-                ]
+                        'date',
+                    ],
+                ],
             ]);
     }
 
-    public function testAnimeUserUpdatesNotFound()
+    public function test_anime_user_updates_not_found()
     {
         $this->mockJikanParserWith404RespondingUpstream();
         $this->get('/v4/anime/1/userupdates?page=200')
             ->assertStatus(404);
     }
 
-    public function testAnimeRelations()
+    public function test_anime_relations()
     {
         Anime::factory()->createOne([
-            "mal_id" => 1,
-            "related" => [
+            'mal_id' => 1,
+            'related' => [
                 [
                     'relation' => 'Adaptation',
                     'entry' => [
@@ -876,8 +872,8 @@ class AnimeControllerTest extends IntegrationTestCase
                             'url' => 'https://myanimelist.net/manga/174/Shooting_Star_Bebop__Cowboy_Bebop',
                         ],
                     ],
-                ]
-            ]
+                ],
+            ],
         ]);
         $this->get('/v4/anime/1/relations')
             ->assertStatus(200)
@@ -890,26 +886,26 @@ class AnimeControllerTest extends IntegrationTestCase
                                 'mal_id',
                                 'type',
                                 'name',
-                                'url'
-                            ]
+                                'url',
+                            ],
                         ],
-                    ]
-                ]
+                    ],
+                ],
             ]);
     }
 
-    public function testAnimeThemes()
+    public function test_anime_themes()
     {
         Anime::factory()->createOne([
-            "mal_id" => 1,
-            "themes" => [
+            'mal_id' => 1,
+            'themes' => [
                 [
                     'mal_id' => 50,
                     'type' => 'anime',
                     'name' => 'Adult Cast',
                     'url' => 'https://myanimelist.net/anime/genre/50/Adult_Cast',
-                ]
-            ]
+                ],
+            ],
         ]);
         $this->get('/v4/anime/1/themes')
             ->assertStatus(200)
@@ -917,7 +913,7 @@ class AnimeControllerTest extends IntegrationTestCase
                 'data' => [
                     'openings',
                     'endings',
-                ]
+                ],
             ]);
     }
 

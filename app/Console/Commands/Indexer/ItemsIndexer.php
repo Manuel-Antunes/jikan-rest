@@ -5,15 +5,8 @@ namespace App\Console\Commands\Indexer;
 use App\Exceptions\Console\FileNotFoundException;
 use App\Models\Anime;
 use App\Models\Manga;
-use App\Models\Character;
-use App\Models\Person;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\Validator;
-use Jikan\Parser\AnimeParser;
-use Jikan\Parser\MangaParser;
-use Jikan\Parser\CharacterParser;
-use Jikan\Parser\PersonParser;
 
 class ItemsIndexer extends Command
 {
@@ -38,9 +31,6 @@ class ItemsIndexer extends Command
      */
     protected $description = 'Generic indexer for anime, manga, character, or people';
 
-    /**
-     * @var array
-     */
     private array $ids = [];
 
     /**
@@ -57,6 +47,7 @@ class ItemsIndexer extends Command
      * Execute the console command.
      *
      * @return void
+     *
      * @throws FileNotFoundException
      */
     public function handle()
@@ -70,9 +61,9 @@ class ItemsIndexer extends Command
         $delay = $this->option('delay') ?? 3;
         $timeout = $this->option('timeout') ?? 30;
 
-        $index = (int)$index;
-        $delay = (int)$delay;
-        $timeout = (int)$timeout;
+        $index = (int) $index;
+        $delay = (int) $delay;
+        $timeout = (int) $timeout;
 
         $this->info("Info: ItemsIndexer indexing {$family}");
 
@@ -80,7 +71,7 @@ class ItemsIndexer extends Command
             $this->ids = $this->loadFailedMalIds("items_{$family}");
         }
 
-        if (!$failed) {
+        if (! $failed) {
             $this->ids = $this->fetchMalIds($family, $source);
         }
 
@@ -91,13 +82,13 @@ class ItemsIndexer extends Command
 
         // Resume
         if ($resume && Storage::exists("indexer/items_{$family}_save")) {
-            $index = (int)Storage::get("indexer/items_{$family}_save");
+            $index = (int) Storage::get("indexer/items_{$family}_save");
 
             $this->info("Resuming from index: {$index}");
         }
 
         // check if index even exists
-        if ($index > 0 && !isset($this->ids[$index])) {
+        if ($index > 0 && ! isset($this->ids[$index])) {
             $index = 0;
             $this->warn('Invalid index; set back to 0');
         }
@@ -113,9 +104,9 @@ class ItemsIndexer extends Command
         for ($i = $index; $i <= ($count - 1); $i++) {
             $id = $this->ids[$i];
 
-            $url = env('APP_URL') . "/v4/{$family}/{$id}";
+            $url = config('app.url')."/v4/{$family}/{$id}";
 
-            echo "Indexing/Updating " . ($i + 1) . "/{$count} {$url} [MAL ID: {$id}] \n";
+            echo 'Indexing/Updating '.($i + 1)."/{$count} {$url} [MAL ID: {$id}] \n";
 
             try {
                 $response = json_decode(file_get_contents($url), true);
@@ -133,19 +124,20 @@ class ItemsIndexer extends Command
                 Storage::put("indexer/items_{$family}_failed", json_encode($failedIds));
             }
 
-            $success[] = $id;
+            if (! in_array($id, $failedIds, true)) {
+                $success[] = $id;
+            }
             Storage::put("indexer/items_{$family}_save", $i);
         }
 
         Storage::delete("indexer/items_{$family}_save");
 
         echo "---------\nIndexing complete\n";
-        echo count($success) . " entries indexed or updated\n";
-        echo count($failedIds) . " entries failed to index or update. Re-run with --failed to requeue failed entries only\n";
+        echo count($success)." entries indexed or updated\n";
+        echo count($failedIds)." entries failed to index or update. Re-run with --failed to requeue failed entries only\n";
     }
 
     /**
-     * @return array
      * @throws FileNotFoundException
      */
     private function fetchMalIds(string $family, string $source): array
@@ -158,8 +150,8 @@ class ItemsIndexer extends Command
             $cacheFile = "{$family}_cache.json";
             $ids = json_decode(
                 file_get_contents("{$malCacheBase}/{$cacheFile}",
-                false,
-                stream_context_create(['http' => ['timeout' => 30]])),
+                    false,
+                    stream_context_create(['http' => ['timeout' => 30]])),
                 true
             );
             $ids = array_merge($ids['sfw'], $ids['nsfw']);
@@ -178,12 +170,12 @@ class ItemsIndexer extends Command
             }
         } else {
             // source = auto: try purarue first, fall back to harvest
-            $this->info("Auto source: trying purarue cache...");
+            $this->info('Auto source: trying purarue cache...');
             $cacheFile = "{$family}_cache.json";
             $ids = @json_decode(
                 file_get_contents("{$malCacheBase}/{$cacheFile}",
-                false,
-                stream_context_create(['http' => ['timeout' => 30]])),
+                    false,
+                    stream_context_create(['http' => ['timeout' => 30]])),
                 true
             );
 
@@ -193,7 +185,7 @@ class ItemsIndexer extends Command
                 $count = count($ids);
                 $this->info("Found {$count} IDs from purarue cache");
             } else {
-                $this->info("No purarue cache found, harvesting from database...");
+                $this->info('No purarue cache found, harvesting from database...');
                 if ($family === 'anime' || $family === 'manga') {
                     if ($family === 'anime') {
                         $ids = Anime::pluck('mal_id')->toArray();
@@ -212,15 +204,15 @@ class ItemsIndexer extends Command
     }
 
     /**
-     * @return array
      * @throws FileNotFoundException
      */
     private function loadFailedMalIds(string $fileKey): array
     {
-        if (!Storage::exists("indexer/{$fileKey}.failed")) {
-            throw new FileNotFoundException("\"indexer/{$fileKey}.failed\" does not exist");
+        // the same file the run writes its failures to
+        if (! Storage::exists("indexer/{$fileKey}_failed")) {
+            throw new FileNotFoundException("\"indexer/{$fileKey}_failed\" does not exist");
         }
 
-        return json_decode(Storage::get("indexer/{$fileKey}.failed"));
+        return json_decode(Storage::get("indexer/{$fileKey}_failed"));
     }
 }

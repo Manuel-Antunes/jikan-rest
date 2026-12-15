@@ -1,5 +1,21 @@
 <?php
 
+// The numeric fields the REST `order_by` can sort a search by. `.*` (auto) alone does not make them sortable, and
+// declares nothing at all while the collection is empty, which fails the search with "no sortable field".
+$sortable = fn (array $fields) => array_map(
+    fn (string $type, string $name) => ['name' => $name, 'type' => $type, 'optional' => $name !== 'mal_id', 'sort' => true],
+    array_values($fields),
+    array_keys($fields),
+);
+
+// The fields the REST filters evaluate in Typesense (`filterable` below): declared too, because an empty collection
+// declares nothing through `.*`, and a filter on an unknown field fails the search.
+$filterable = fn (array $fields) => array_map(
+    fn (string $type, string $name) => ['name' => $name, 'type' => $type, 'optional' => true],
+    array_values($fields),
+    array_keys($fields),
+);
+
 return [
 
     /*
@@ -11,11 +27,15 @@ return [
     | using Laravel Scout. This connection is used when syncing all models
     | to the search service. You should adjust this based on your needs.
     |
-    | Supported: "algolia", "meilisearch", "database", "collection", "typesense", "elasticsearch", "null"
+    | Supported: "mongo" (MongoDB `$text` search in the models' own collections, the default) and "typesense".
+    | The legacy "null"/"none" values mean "mongo".
     |
     */
 
-    'driver' => env('SCOUT_DRIVER', 'null'),
+    'driver' => match (env('SCOUT_DRIVER')) {
+        null, '', 'none' => 'mongo',
+        default => env('SCOUT_DRIVER'),
+    },
 
     /*
     |--------------------------------------------------------------------------
@@ -154,9 +174,11 @@ return [
         'max_total_results' => 1000,
         'import_action' => 'upsert',
         'model-settings' => [
-            'App\\Anime' => [
+            'App\\Models\\Anime' => [
                 'collection-schema' => [
                     'fields' => [
+                        ...$sortable(['mal_id' => 'int32', 'start_date' => 'int64', 'end_date' => 'int64', 'episodes' => 'int32', 'score' => 'float', 'scored_by' => 'int32', 'rank' => 'int32', 'popularity' => 'int32', 'members' => 'int64', 'favorites' => 'int64']),
+                        ...$filterable(['approved' => 'bool', 'airing' => 'bool', 'type' => 'string', 'status' => 'string', 'rating' => 'string']),
                         [
                             'name' => '.*',
                             'type' => 'auto',
@@ -214,6 +236,8 @@ return [
                         ],
                     ],
                 ],
+                // the REST filters Typesense can evaluate itself (see JikanTypesenseEngine)
+                'filterable' => ['approved', 'airing', 'type', 'status', 'rating', 'score'],
                 'search-parameters' => [
                     'query_by' => 'title,title_transformed,title_english,title_english_transformed,title_japanese,title_japanese_transformed,title_synonyms',
                     'query_by_weights' => '2,2,1,1,3,3,1',
@@ -221,9 +245,10 @@ return [
                     'title_attribute' => 'title',
                 ],
             ],
-            'App\\Character' => [
+            'App\\Models\\Character' => [
                 'collection-schema' => [
                     'fields' => [
+                        ...$sortable(['mal_id' => 'int32', 'member_favorites' => 'int64']),
                         [
                             'name' => '.*',
                             'type' => 'auto',
@@ -241,7 +266,28 @@ return [
                     'title_attribute' => 'name',
                 ],
             ],
-            'App\\Club' => [
+            'App\\Models\\Club' => [
+                'collection-schema' => [
+                    'fields' => [
+                        ...$sortable(['mal_id' => 'int32', 'members' => 'int64', 'created' => 'int64']),
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'name',
+                            'type' => 'string',
+                            'sort' => true,
+                            'optional' => false,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'name',
+                    'title_attribute' => 'name',
+                ],
+            ],
+            'App\\Models\\GenreAnime' => [
                 'collection-schema' => [
                     'fields' => [
                         [
@@ -261,7 +307,7 @@ return [
                     'title_attribute' => 'name',
                 ],
             ],
-            'App\\GenreAnime' => [
+            'App\\Models\\GenreManga' => [
                 'collection-schema' => [
                     'fields' => [
                         [
@@ -281,9 +327,10 @@ return [
                     'title_attribute' => 'name',
                 ],
             ],
-            'App\\GenreManga' => [
+            'App\\Models\\Magazine' => [
                 'collection-schema' => [
                     'fields' => [
+                        ...$sortable(['mal_id' => 'int32', 'count' => 'int32']),
                         [
                             'name' => '.*',
                             'type' => 'auto',
@@ -301,29 +348,11 @@ return [
                     'title_attribute' => 'name',
                 ],
             ],
-            'App\\Magazine' => [
+            'App\\Models\\Manga' => [
                 'collection-schema' => [
                     'fields' => [
-                        [
-                            'name' => '.*',
-                            'type' => 'auto',
-                        ],
-                        [
-                            'name' => 'name',
-                            'type' => 'string',
-                            'sort' => true,
-                            'optional' => false,
-                        ],
-                    ],
-                ],
-                'search-parameters' => [
-                    'query_by' => 'name',
-                    'title_attribute' => 'name',
-                ],
-            ],
-            'App\\Manga' => [
-                'collection-schema' => [
-                    'fields' => [
+                        ...$sortable(['mal_id' => 'int32', 'start_date' => 'int64', 'end_date' => 'int64', 'chapters' => 'int32', 'volumes' => 'int32', 'score' => 'float', 'scored_by' => 'int32', 'rank' => 'int32', 'popularity' => 'int32', 'members' => 'int64', 'favorites' => 'int64']),
+                        ...$filterable(['approved' => 'bool', 'publishing' => 'bool', 'type' => 'string', 'status' => 'string']),
                         [
                             'name' => '.*',
                             'type' => 'auto',
@@ -381,6 +410,8 @@ return [
                         ],
                     ],
                 ],
+                // the REST filters Typesense can evaluate itself (see JikanTypesenseEngine)
+                'filterable' => ['approved', 'publishing', 'type', 'status', 'score'],
                 'search-parameters' => [
                     'query_by' => 'title,title_transformed,title_english,title_english_transformed,title_japanese,title_japanese_transformed,title_synonyms',
                     'query_by_weights' => '2,2,1,1,3,3,1',
@@ -388,9 +419,10 @@ return [
                     'title_attribute' => 'title',
                 ],
             ],
-            'App\\Person' => [
+            'App\\Models\\Person' => [
                 'collection-schema' => [
                     'fields' => [
+                        ...$sortable(['mal_id' => 'int32', 'birthday' => 'int64', 'member_favorites' => 'int64']),
                         [
                             'name' => '.*',
                             'type' => 'auto',
@@ -408,9 +440,10 @@ return [
                     'title_attribute' => 'name',
                 ],
             ],
-            'App\\Producers' => [
+            'App\\Models\\Producers' => [
                 'collection-schema' => [
                     'fields' => [
+                        ...$sortable(['mal_id' => 'int32', 'count' => 'int32', 'favorites' => 'int64', 'established' => 'int64']),
                         [
                             'name' => '.*',
                             'type' => 'auto',
@@ -436,7 +469,7 @@ return [
                     'title_attribute' => 'titles',
                 ],
             ],
-            'App\\Profile' => [
+            'App\\Models\\Profile' => [
                 'collection-schema' => [
                     'fields' => [
                         [
@@ -456,7 +489,7 @@ return [
                     'title_attribute' => 'username',
                 ],
             ],
-            'App\\SearchMetric' => [
+            'App\\Models\\SearchMetric' => [
                 'collection-schema' => [
                     'fields' => [
                         [
@@ -506,25 +539,4 @@ return [
             ],
         ],
     ],
-
-    'elasticsearch' => [
-        'host' => env('ELASTICSEARCH_HOST'),
-        'indices' => [
-            'mappings' => [
-                'default' => [
-                    'properties' => [
-                        'id' => [
-                            'type' => 'keyword',
-                        ],
-                    ],
-                ],
-            ],
-            'settings' => [
-                'default' => [
-                    'number_of_shards' => 1,
-                    'number_of_replicas' => 0,
-                ],
-            ],
-        ],
-    ]
 ];

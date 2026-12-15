@@ -4,17 +4,17 @@
 
 namespace Tests\Integration;
 
-use App\Magazine;
+use App\Models\Magazine;
 use Tests\Concerns\UsesScoutFlush;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Tests\IntegrationTestCase;
 
 class MagazineControllerTest extends IntegrationTestCase
 {
-    use UsesSyntheticMongoDbTransaction;
     use UsesScoutFlush;
+    use UsesSyntheticMongoDbTransaction;
 
-    public function testMagazinesListing()
+    public function test_magazines_listing()
     {
         Magazine::factory(1)->create();
         $this->get('/v4/magazines')
@@ -24,8 +24,8 @@ class MagazineControllerTest extends IntegrationTestCase
                     'mal_id',
                     'name',
                     'url',
-                    'count'
-                ]
+                    'count',
+                ],
             ]]);
     }
 }

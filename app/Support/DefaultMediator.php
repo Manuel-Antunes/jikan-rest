@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 final class DefaultMediator implements Mediator
 {
     /**
-     * @var Collection<string, RequestHandler> $requestHandlers
+     * @var Collection<string, RequestHandler>
      */
     private readonly Collection $requestHandlers;
 
@@ -20,15 +20,15 @@ final class DefaultMediator implements Mediator
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function send(DataRequest $requestData)
     {
         $className = get_class($requestData);
 
-        if (!$this->requestHandlers->has($className)) {
+        if (! $this->requestHandlers->has($className)) {
             return response()->json([
-                "message" => "Programmer error: Request handler not found for request."
+                'message' => 'Programmer error: Request handler not found for request.',
             ], 500);
         }
 

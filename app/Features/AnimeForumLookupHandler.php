@@ -5,7 +5,8 @@ namespace App\Features;
 use App\Dto\AnimeForumLookupCommand;
 use App\Enums\AnimeForumFilterEnum;
 use App\Http\Resources\V4\ForumResource;
-use App\Support\CachedData;
+use App\Models\CachedDocument;
+use App\Models\JikanApiModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
@@ -13,11 +14,11 @@ use Jikan\MyAnimeList\MalClient;
 use Jikan\Request\Anime\AnimeForumRequest;
 
 /**
- * @extends RequestHandlerWithScraperCache<AnimeForumLookupCommand, JsonResponse>
+ * @extends DocumentLookupHandler<AnimeForumLookupCommand, JsonResponse>
  */
-final class AnimeForumLookupHandler extends RequestHandlerWithScraperCache
+final class AnimeForumLookupHandler extends DocumentLookupHandler
 {
-    protected function resource(CachedData $results): JsonResource
+    protected function resource(JikanApiModel $results): JsonResource
     {
         return new ForumResource(
             $results
@@ -25,22 +26,23 @@ final class AnimeForumLookupHandler extends RequestHandlerWithScraperCache
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function requestClass(): string
     {
         return AnimeForumLookupCommand::class;
     }
 
-    protected function getScraperData(string $requestFingerPrint, Collection $requestParams): CachedData
+    protected function document(Collection $requestParams): JikanApiModel
     {
-        $id = $requestParams->get("id");
-        $topic = $requestParams->get("filter", AnimeForumFilterEnum::all()->value);
+        $id = $requestParams->get('id');
+        $topic = $requestParams->get('filter', AnimeForumFilterEnum::all()->value);
 
-        return $this->scraperService->findList(
-            $requestFingerPrint,
+        return CachedDocument::resolve(
+            'anime_forum',
+            CachedDocument::key('anime', $id, 'forum', $topic),
             fn (MalClient $jikan, ?int $page = null) => collect(
-                ["topics" => $jikan->getAnimeForum(new AnimeForumRequest($id,  $topic))]
+                ['topics' => $jikan->getAnimeForum(new AnimeForumRequest($id, $topic))]
             )
         );
     }

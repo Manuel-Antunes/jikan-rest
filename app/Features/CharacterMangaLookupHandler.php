@@ -4,26 +4,28 @@ namespace App\Features;
 
 use App\Dto\CharacterMangaLookupCommand;
 use App\Http\Resources\V4\CharacterMangaCollection;
-use App\Support\CachedData;
+use App\Models\Character;
+use App\Models\JikanApiModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Collection;
 
 /**
  * @extends ItemLookupHandler<CharacterMangaLookupCommand, JsonResponse>
  */
 final class CharacterMangaLookupHandler extends ItemLookupHandler
 {
-    protected function resource(CachedData $results): JsonResource
+    protected string $model = Character::class;
+
+    protected function resource(JikanApiModel $results): JsonResource
     {
         /** @noinspection PhpUndefinedMethodInspection */
         return new CharacterMangaCollection(
-            $results->get("mangaography")
+            $results['mangaography']
         );
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function requestClass(): string
     {
