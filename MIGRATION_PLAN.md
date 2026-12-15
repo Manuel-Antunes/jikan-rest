@@ -41,7 +41,7 @@ Tudo o que está marcado como **verificado** foi conferido no código instalado 
 | **F6. Testes** | **Concluída.** 539 testes (148 unit + 391 integração), 86,98% das linhas (era 63,4%). Crawl offline de todas as rotas `/v4` sem pins pendentes; testes de paridade Typesense × Mongo; contagem de consultas nos caminhos com batching. |
 | **Operação / Nx** | **Concluída.** Targets `install`, `serve`, `test`, `test-integration`, `coverage`, `print-schema`, `format`, `lint` (Pint), `typecheck` (Larastan nível 5, com baseline do legado), `migrate`, `seed`; o `pnpm lint`/`typecheck` do monorepo passa a cobrir o app. `phpunit.xml` força `APP_ENV=testing` também em `$_SERVER` (o Nx injeta o `.env`). |
 | **Vercel** | **Preparado, não verificado.** `vercel.json`, `api/index.php`, `api/php.ini`, `/tmp` para tudo que grava, `.vercelignore`. Falta um deploy de teste para confirmar a versão do `ext-mongodb` no `vercel-php` 8.4 (precisa `^2.5`) e se `afterResponse` roda depois da resposta. |
-| **F7–F9** (gateway, corte no desu-api e clientes, limpeza do catálogo Postgres) | **Pendente**, mexe em outros apps; a composição com um desu-api cortado (`Anime @key(fields: "malId") { malId myListStatus }`) já foi verificada com o `@apollo/composition` do gateway. |
+| **F7–F9** (gateway, corte no desu-api e clientes, limpeza do catálogo Postgres) | **Concluídas no desu** (branch `feat/anime-federation-cutover`): o gateway compõe o SDL impresso (versionado em `apps/gateway/subgraphs/anime-federation/`, modo de credenciais `public`), o desu-api só estende `Anime @key(fields: "malId")` e lê o catálogo por um `AnimeSubgraphClient`, o course-federation referencia por `malId`, o Expo usa `malId`/`anime(by:)`, o worker e o catálogo Postgres saíram, e o stack de e2e sobe este subgraph com um Mongo semeado e o MAL bloqueado. |
 
 Dívida registrada: as ~850 entradas do baseline do Larastan são quase todas "propriedade indefinida" em model Mongo (sem schema para inferir); a saída idiomática é anotar `@property` nos models.
 
@@ -495,14 +495,14 @@ continuar como interface e ganhar essa implementação, o que reduz a mudança n
 - [x] Models em `App\Models`; suíte verde.
 - [x] `id: ID! @globalId` em todos os tipos, `malId: Int!` e duas `@key` em `Anime`/`Manga`; `anime(by:)` no lugar de `anime(id:)`/`animeByAid`; composição com o desu-api cortado verificada.
 - [x] `@rename` no lugar de classes triviais; SDL de federação impresso sem diretivas do Lighthouse.
-- [ ] `HasCrawlerSync` única para REST e GraphQL; re-scrape reindexa o Scout.
+- [x] `HasCrawlerSync` única para REST e GraphQL; re-scrape reindexa o Scout.
 - [x] `Work` (interface) com `Anime` e `Manga`; `AnimeRef` e `WorkRef` fora do schema.
-- [ ] `@hydrate`: `_entities` e nós de relação/recomendação sem I/O até a seleção pedir; uma consulta por nível da query.
-- [ ] Tela de cards não raspa detalhe; tela de detalhe raspa uma vez por anime.
-- [ ] Busca e top respondem sem o `indexer:anime` e caem no `SearchService` com o MAL fora.
-- [ ] `NOT_FOUND` com `retryable` conforme D9.
-- [ ] Supergraph compõe com o anime-federation e o desu-api cortado.
-- [ ] Catálogo Postgres e funções do worker removidos.
+- [x] `@hydrate`: `_entities` e nós de relação/recomendação sem I/O até a seleção pedir; uma consulta por nível da query.
+- [x] Tela de cards não raspa detalhe; tela de detalhe raspa uma vez por anime.
+- [x] Busca e top respondem sem o `indexer:anime` e caem na busca local (Scout) com o MAL fora.
+- [x] `NOT_FOUND` com `retryable` conforme D9.
+- [x] Supergraph compõe com o anime-federation e o desu-api cortado (desu, branch `feat/anime-federation-cutover`).
+- [x] Catálogo Postgres e funções do worker removidos (desu, migration `drop_anime_catalog`).
 
 ---
 

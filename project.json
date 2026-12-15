@@ -28,7 +28,7 @@
       "executor": "nx:run-commands",
       "continuous": true,
       "options": {
-        "command": "XDEBUG_MODE=off php artisan serve",
+        "command": "XDEBUG_MODE=off php artisan serve --port=8085",
         "cwd": "{projectRoot}"
       }
     },
