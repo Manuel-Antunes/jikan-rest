@@ -140,7 +140,7 @@ class PersonTest extends PeopleTestCase
         $this->graphQL('query ($id: ID!) { person(by: {id: $id}) { malId } }', ['id' => $this->gid('Character', 404)])
             ->assertJsonPath('errors.0.extensions.code', 'NOT_FOUND');
         $this->graphQL('{ person(by: {}) { malId } }')
-            ->assertJsonPath('errors.0.extensions.validation', ['by.id' => ['Give exactly one of `id` or `malId`.']]);
+            ->assertJsonPath('errors.0.message', "OneOf input object 'PersonBy' must specify exactly one field.");
         $this->assertSame(['person:404'], $this->requested);
     }
 

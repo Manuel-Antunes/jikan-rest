@@ -331,7 +331,7 @@ enum PersonOrderBy {
 """
 How to find one character: give exactly one key.
 """
-input CharacterBy @validator {
+input CharacterBy @oneOf {
   id: ID @globalId(decode: ARRAY)
   malId: Int
 }
@@ -339,7 +339,7 @@ input CharacterBy @validator {
 """
 How to find one person: give exactly one key.
 """
-input PersonBy @validator {
+input PersonBy @oneOf {
   id: ID @globalId(decode: ARRAY)
   malId: Int
 }

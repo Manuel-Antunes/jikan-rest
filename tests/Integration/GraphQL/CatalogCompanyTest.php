@@ -66,7 +66,7 @@ class CatalogCompanyTest extends IntegrationTestCase
         }
 
         $this->graphQL('{ company(by: {}) { malId } }')
-            ->assertJsonPath('errors.0.extensions.validation', ['by.id' => ['Give exactly one of `id` or `malId`.']]);
+            ->assertJsonPath('errors.0.message', "OneOf input object 'CompanyBy' must specify exactly one field.");
         $this->assertSame([], $this->requested);
     }
 

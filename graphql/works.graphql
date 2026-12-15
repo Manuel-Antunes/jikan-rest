@@ -985,7 +985,7 @@ type AnimeEdge @shareable {
 How to find one anime: give exactly one key, or the query fails with a validation error. A new key (another
 catalog's id, a slug) is a new field here, not a new query.
 """
-input AnimeBy @validator {
+input AnimeBy @oneOf {
   """
   The global id (`Anime.id`).
   """
@@ -1084,7 +1084,7 @@ extend type Query {
 """
 How to find one manga: give exactly one key, or the query fails with a validation error.
 """
-input MangaBy @validator {
+input MangaBy @oneOf {
   """
   The global id (`Manga.id`).
   """

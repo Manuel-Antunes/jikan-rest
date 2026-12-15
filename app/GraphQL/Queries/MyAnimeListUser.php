@@ -10,7 +10,7 @@ final class MyAnimeListUser
     /** @param  array{by: array{id?: ?array{0: string, 1: string}, username?: ?string}}  $args `id` arrives decoded by `@globalId(decode: ARRAY)` */
     public function __invoke(mixed $root, array $args): Profile
     {
-        // MyAnimeListUserByValidator guarantees exactly one key
+        // `@oneOf` guarantees exactly one key
         $username = $args['by']['username'] ?? null;
         if (($id = $args['by']['id'] ?? null) !== null) {
             [$type, $decoded] = $id;

@@ -128,13 +128,22 @@ class AnimeQueryTest extends IntegrationTestCase
     public function test_exactly_one_key_is_required(): void
     {
         $id = $this->gid('Anime', 5);
+        $none = "OneOf input object 'AnimeBy' must specify exactly one field.";
 
-        foreach (['{}', "{id: \"{$id}\", malId: 5}"] as $by) {
+        // `AnimeBy` is `@oneOf`: graphql-php refuses it while validating, before anything resolves
+        foreach (['{}' => $none, "{id: \"{$id}\", malId: 5}" => "OneOf input object 'AnimeBy' must specify exactly one field, but 2 fields were provided."] as $by => $message) {
             $this->graphQL("{ anime(by: {$by}) { malId } }")
-                ->assertJsonPath('data.anime', null)
+                ->assertJsonMissingPath('data')
                 ->assertJsonCount(1, 'errors')
-                ->assertJsonPath('errors.0.extensions.validation', ['by.id' => ['Give exactly one of `id` or `malId`.']]);
+                ->assertJsonPath('errors.0.message', $message);
         }
+        // the same through variables, and a key given as null is no key
+        foreach ([[], ['id' => $id, 'malId' => 5], ['malId' => null]] as $by) {
+            $this->graphQL('query ($by: AnimeBy!) { anime(by: $by) { malId } }', ['by' => $by])
+                ->assertJsonMissingPath('data.anime.malId')
+                ->assertJsonCount(1, 'errors');
+        }
+        $this->graphQL('{ __type(name: "AnimeBy") { isOneOf } }')->assertJsonPath('data.__type.isOneOf', true);
         $this->assertSame([], $this->scraped);
     }
 

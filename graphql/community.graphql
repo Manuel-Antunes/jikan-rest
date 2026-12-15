@@ -697,7 +697,7 @@ enum Gender {
 """
 How to find one club: give exactly one key.
 """
-input ClubBy @validator {
+input ClubBy @oneOf {
   id: ID @globalId(decode: ARRAY)
   malId: Int
 }
@@ -705,7 +705,7 @@ input ClubBy @validator {
 """
 How to find one member of MyAnimeList: give exactly one key.
 """
-input MyAnimeListUserBy @validator {
+input MyAnimeListUserBy @oneOf {
   id: ID @globalId(decode: ARRAY)
   username: String
 }

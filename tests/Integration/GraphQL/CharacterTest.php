@@ -200,8 +200,8 @@ class CharacterTest extends PeopleTestCase
         $id = $this->gid('Character', 1);
         foreach (['{}', "{id: \"{$id}\", malId: 1}"] as $by) {
             $this->graphQL("{ character(by: {$by}) { malId } }")
-                ->assertJsonPath('data.character', null)
-                ->assertJsonPath('errors.0.extensions.validation', ['by.id' => ['Give exactly one of `id` or `malId`.']]);
+                ->assertJsonMissingPath('data')
+                ->assertJsonPath('errors.0.message', fn (string $message) => str_starts_with($message, "OneOf input object 'CharacterBy' must specify exactly one field"));
         }
     }
 

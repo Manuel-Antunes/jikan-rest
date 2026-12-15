@@ -72,7 +72,7 @@ class CatalogMagazineTest extends IntegrationTestCase
                 ->assertJsonPath('errors.0.extensions.retryable', false);
         }
         $this->graphQL('{ magazine(by: {}) { name } }')
-            ->assertJsonPath('errors.0.extensions.validation', ['by.id' => ['Give exactly one of `id` or `malId`.']]);
+            ->assertJsonPath('errors.0.message', "OneOf input object 'MagazineBy' must specify exactly one field.");
     }
 
     public function test_the_mangas_of_a_magazine_are_paged_by_the_hundreds_of_myanimelist(): void

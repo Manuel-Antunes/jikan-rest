@@ -266,7 +266,7 @@ enum MagazineOrderBy {
 """
 How to find one company: give exactly one key.
 """
-input CompanyBy @validator {
+input CompanyBy @oneOf {
   id: ID @globalId(decode: ARRAY)
   malId: Int
 }
@@ -274,7 +274,7 @@ input CompanyBy @validator {
 """
 How to find one magazine: give exactly one key.
 """
-input MagazineBy @validator {
+input MagazineBy @oneOf {
   id: ID @globalId(decode: ARRAY)
   malId: Int
 }

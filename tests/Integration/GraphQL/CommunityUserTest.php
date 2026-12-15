@@ -79,8 +79,10 @@ class CommunityUserTest extends IntegrationTestCase
 
     public function test_the_by_argument_takes_exactly_one_key(): void
     {
-        $this->graphQL('{ myAnimeListUser(by: {}) { username } }')->assertJsonPath('errors.0.message', 'Validation failed for the field [myAnimeListUser].');
-        $this->graphQL('{ myAnimeListUser(by: {username: "a", id: "'.$this->gid('MyAnimeListUser', 'a').'"}) { username } }')->assertJsonPath('errors.0.message', 'Validation failed for the field [myAnimeListUser].');
+        $this->graphQL('{ myAnimeListUser(by: {}) { username } }')
+            ->assertJsonPath('errors.0.message', "OneOf input object 'MyAnimeListUserBy' must specify exactly one field.");
+        $this->graphQL('{ myAnimeListUser(by: {username: "a", id: "'.$this->gid('MyAnimeListUser', 'a').'"}) { username } }')
+            ->assertJsonPath('errors.0.message', "OneOf input object 'MyAnimeListUserBy' must specify exactly one field, but 2 fields were provided.");
     }
 
     public function test_the_friends_are_a_connection_over_the_pages_of_my_anime_list(): void

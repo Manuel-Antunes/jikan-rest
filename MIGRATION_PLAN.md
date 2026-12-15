@@ -107,10 +107,13 @@ várias), e `malId: Int!` público:
 `Anime.aid` fica `@deprecated(reason: "Use malId.")` até os clientes trocarem (6.3).
 
 **Uma raiz só para buscar um anime:** `anime(by: AnimeBy!)`, com `input AnimeBy { id: ID @globalId(decode: ARRAY),
-malId: Int }`. Sai o `animeByAid`. Exatamente uma chave: o `@oneOf` não serve aqui. **Verificado**: o Lighthouse
-6.77 não tem suporte (`No directive found for oneOf`), e o `@apollo/composition` 2.14.5 o descarta do supergraph sem
-erro. A regra fica num validator do Lighthouse (`App\GraphQL\Validators\AnimeByValidator`), que responde um erro de
-validação normal. Chave nova (id de outro catálogo, slug) é campo novo no `AnimeBy`, não raiz nova. Um id global de
+malId: Int }`. Sai o `animeByAid`. Exatamente uma chave: `input AnimeBy @oneOf` (spec do GraphQL, edição de
+setembro de 2025), como os outros sete `*By`. O graphql-php valida o `@oneOf`; o Lighthouse 6.77 não o conhece (nem o
+master, sem issue aberta), então `App\GraphQL\Directives\OneOfDirective` o aceita, `App\GraphQL\OneOfTypeRegistry`
+passa o `isOneOf` ao tipo e `App\GraphQL\OneOfDirectiveLocator` não o redefine no `lighthouse:validate-schema` (como o
+Lighthouse já faz com `@deprecated`). Os três saem quando o Lighthouse passar o `isOneOf`. O gateway compõe com
+`@theguild/federation-composition`, que leva o `@oneOf` ao supergraph: o `@apollo/composition` JS recusa a diretiva
+(apollographql/federation#3204). Chave nova (id de outro catálogo, slug) é campo novo no `AnimeBy`, não raiz nova. Um id global de
 outro tipo (`Manga:21`) responde `NOT_FOUND`.
 
 ### D2. Diretivas do Lighthouse no SDL são permitidas; classe de resolver só para lógica
@@ -395,7 +398,7 @@ limpo ao fim de cada operação):
 | Classe | Faz |
 | --- | --- |
 | `Queries\Anime` | `Anime::resolveFreshMany([$id], ...)` (aqui a existência é checada na hora, para o `NOT_FOUND` sair na raiz); null do 404 vira `CatalogNotFoundException(retryable: false)` |
-| `Validators\AnimeByValidator` | exatamente uma chave em `AnimeBy` (D1) |
+| `Directives\OneOfDirective`, `OneOfTypeRegistry`, `OneOfDirectiveLocator` | `@oneOf` nos `*By`: exatamente uma chave (D1) |
 | `Queries\Animes`, `Queries\SearchAnimes` | D7 via `App\Models\CatalogFeed::ensurePage(...)` + `CursorPaginator`; nós com `known = SUMMARY` |
 | `Queries\AnimeRecommendations` | recomendações do anime (sub-recurso); devolve `Anime::stub(entry)` dos `first` primeiros |
 | `Entities\Anime`, `Entities\Manga` | `BatchedEntityResolver`: devolve `Model::stub(['mal_id' => $id])` para cada representação, nas mesmas chaves, sem I/O; o `@hydrate` carrega o que o gateway pedir |
@@ -417,7 +420,7 @@ Cada fase termina com `php artisan test --no-coverage` verde.
 | **F0** | Models em `App\Models` | **Feito** (seção 0). |
 | **F1** | **Base de crawl**: `HasCrawlerSync`; `DefaultCachedScraperService::find()` delega a ela e grava por `save()`; negative cache para `BadResponseException(404)`; stale-on-405; `config/jikan.php` com `scrape_miss_ttl`; `Model::shouldBeStrict(!$app->isProduction())` e auditoria de `$fillable` (`Anime`: `external_links`, `streaming_links`; `Person`: `alternate_names`, `external_links`; `Producers`: `name`, `external_links`) | Teste: re-scrape de anime vencido atualiza o Mongo **e** o índice Scout; 404 grava negative cache e a segunda chamada não vai ao MAL. |
 | **F2** | **Estado e cache de produção**: heartbeat em MongoDB com debounce (PR jikan-rest#614), `scoped()` para `Mediator`/`UnitOfWork`/`SearchService`, `env()` fora de `config/` vira `config()`, `CACHE_STORE` persistente (`redis`) fora de teste (locks e negative cache não sobrevivem ao `array` no Octane) | `php artisan config:cache && php artisan test` verde. |
-| **F3** | **Hidratação e resolvers de campo**: trait `Hydratable` (`stub`, `knows`, `BY_ID`, `SUMMARY`) em `Anime` e `Manga`, `@hydrate` + `HydrationLoader` (4.2), `Types\Anime\*` e `Types\Manga\*` (seção 3), `Entities\Anime`/`Manga`, `Queries\Anime` (`by`), `Validators\AnimeByValidator`, `CatalogNotFoundException` | `lighthouse:validate-schema` passa. Contagem de consultas: `_entities` com 25 representações pedindo só `id` faz **zero** consultas; pedindo `title`, **uma**; `relations { node { title } }` não consulta nada; `relations { node { ... on Anime { score } } }` faz uma consulta para os 12 nós. |
+| **F3** | **Hidratação e resolvers de campo**: trait `Hydratable` (`stub`, `knows`, `BY_ID`, `SUMMARY`) em `Anime` e `Manga`, `@hydrate` + `HydrationLoader` (4.2), `Types\Anime\*` e `Types\Manga\*` (seção 3), `Entities\Anime`/`Manga`, `Queries\Anime` (`by`), `AnimeBy @oneOf`, `CatalogNotFoundException` | `lighthouse:validate-schema` passa. Contagem de consultas: `_entities` com 25 representações pedindo só `id` faz **zero** consultas; pedindo `title`, **uma**; `relations { node { title } }` não consulta nada; `relations { node { ... on Anime { score } } }` faz uma consulta para os 12 nós. |
 | **F4** | **Sub-recursos**: models da 4.5, `AnimePartLoader`, conexões `characters`/`pictures`/`recommendations`/`relations` (Anime e Manga), `episodeList` com `first/after/last/before/around`, sinopse (D8); handlers REST na chave canônica (D6) | Testes de paginação nas 3 direções e `around` além do fim; `/v4` sem regressão. |
 | **F5** | **Busca e top** (D7): `CatalogFeed`, `upsertSummary`, `Queries\Animes`/`SearchAnimes`, fallback `SearchService`; `sort: true` em `mal_id`, `score`, `popularity`, `rank`, `members` no `config/scout.php`; `ScoutBuilderMixin::jikanPaginate()` paginando no Typesense em vez de carregar tudo | Testes com `SCOUT_DRIVER=typesense` e `null`; upsert de resumo não apaga campos de detalhe. |
 | **F6** | **Testes GraphQL**: `MakesGraphQLRequests` do Lighthouse, `MalClient` falso (sem rede), casos de cache fresco, vencido, ausente, failover, 404, N+1 (contagem de consultas) | Suíte verde sem acesso a `myanimelist.net`. |

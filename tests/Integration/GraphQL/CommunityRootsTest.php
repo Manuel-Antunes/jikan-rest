@@ -90,7 +90,7 @@ class CommunityRootsTest extends IntegrationTestCase
         $this->graphQL('{ club(by: {malId: 7}) { name } }')->assertJsonPath('data.club', null)->assertJsonPath('errors.0.extensions', ['code' => 'NOT_FOUND', 'retryable' => false]);
         $this->graphQL('{ club(by: {malId: 8}) { name } }')->assertJsonPath('errors.0.extensions', ['code' => 'NOT_FOUND', 'retryable' => true]);
         $this->graphQL('{ club(by: {id: "'.$this->gid('Anime', 7).'"}) { name } }')->assertJsonPath('errors.0.extensions.code', 'NOT_FOUND');
-        $this->graphQL('{ club(by: {}) { name } }')->assertJsonPath('errors.0.message', 'Validation failed for the field [club].');
+        $this->graphQL('{ club(by: {}) { name } }')->assertJsonPath('errors.0.message', "OneOf input object 'ClubBy' must specify exactly one field.");
     }
 
     public function test_the_entities_of_clubs_are_stubs_without_any_io(): void

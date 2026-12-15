@@ -7,6 +7,8 @@ use App\Contracts\RequestHandler;
 use App\Contracts\SearchAnalyticsService;
 use App\Exceptions\Handler;
 use App\Features;
+use App\GraphQL\OneOfDirectiveLocator;
+use App\GraphQL\OneOfTypeRegistry;
 use App\GraphQL\Support\StrictGlobalId;
 use App\Macros\CollectionOffsetGetFirst;
 use App\Macros\ResponseJikanCacheFlags;
@@ -40,6 +42,8 @@ use Illuminate\Support\ServiceProvider;
 use Jikan\MyAnimeList\MalClient;
 use Laravel\Scout\EngineManager;
 use Nuwave\Lighthouse\GlobalId\GlobalId;
+use Nuwave\Lighthouse\Schema\DirectiveLocator;
+use Nuwave\Lighthouse\Schema\TypeRegistry;
 use Sentry\State\Scope;
 use Symfony\Component\HttpClient\HttpClient;
 use Typesense\Client as Typesense;
@@ -88,6 +92,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(PrivateFieldMapperService::class, DefaultPrivateFieldMapperService::class);
         $this->registerJikanBindings();
         $this->app->bind(GlobalId::class, StrictGlobalId::class);
+        // `@oneOf` inputs (see OneOfDirective)
+        $this->app->singleton(TypeRegistry::class, OneOfTypeRegistry::class);
+        $this->app->singleton(DirectiveLocator::class, OneOfDirectiveLocator::class);
         $this->app->singleton(ExceptionHandler::class, Handler::class);
     }
 

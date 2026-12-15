@@ -56,7 +56,8 @@ A federated anime GraphQL service (Jikan catalog on Laravel 13 + Lighthouse) tha
   `community`, each with its own `extend type Query`. Lighthouse-only directives (`@rename`, `@globalId`,
   `@hydrate`, `@rules`, `@validator`) stay out of the federation SDL; the gateway consumes `print-schema`'s output, never the raw files
 - Ids: `id: ID! @globalId` (`base64("Anime:21")`, never shared by an anime and a manga) plus `malId: Int!`; `Anime`/`Manga`
-  have two keys, `@key(fields: "id") @key(fields: "malId")` (desu-api references by `malId`). One lookup root: `anime(by: {id | malId})`
+  have two keys, `@key(fields: "id") @key(fields: "malId")` (desu-api references by `malId`). One lookup root: `anime(by: {id | malId})`;
+  every `*By` input is `@oneOf` (exactly one key), which `OneOfDirective` + `OneOfTypeRegistry` make Lighthouse honour
 - `@hydrate` (on the type) loads a node's document only when a selected field needs it, one batch per query level: citations
   (relations, recommendations) and `_entities` are stubs that cost no I/O until then. Sub-resources (`characters`, `pictures`,
   `recommendations`, `episodeList`) batch through `AnimePartLoader`. `animes`/`searchAnimes` read MyAnimeList's top/search pages
