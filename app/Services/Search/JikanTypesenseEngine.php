@@ -90,14 +90,19 @@ class JikanTypesenseEngine extends TypesenseEngine implements PaginatesEloquentM
             'sort_by' => preg_replace('/buckets:\d+/', "buckets:{$buckets}", $parameters['sort_by']),
         ];
 
+        $tieBreak = Str::endsWith($parameters['sort_by'], ',mal_id:asc');
         if ($builder->orders) {
-            $parameters['sort_by'] = collect($builder->orders)
+            $sort = collect($builder->orders)
                 ->map(fn (array $order) => $this->sortField($order['column']).':'.$order['direction'])
-                ->push("_text_match(buckets:{$buckets}):desc")
-                ->implode(',');
+                ->push("_text_match(buckets:{$buckets}):desc");
+            // Typesense takes three sort fields: a single order still has room for the fixed tie-break
+            if ($tieBreak && $sort->count() < 3 && ! $sort->contains(fn (string $field) => Str::startsWith($field, 'mal_id:'))) {
+                $sort->push('mal_id:asc');
+            }
+            $parameters['sort_by'] = $sort->implode(',');
         }
 
-        return $this->adaptToShortQueries($builder, $parameters, $buckets);
+        return $this->adaptToShortQueries($builder, $parameters, $buckets, $tieBreak);
     }
 
     /** The REST `order_by` labels that are named differently in the index. */
@@ -110,7 +115,8 @@ class JikanTypesenseEngine extends TypesenseEngine implements PaginatesEloquentM
         };
     }
 
-    private function adaptToShortQueries(Builder $builder, array $parameters, int $buckets): array
+    /** @param  bool  $tieBreak  whether the model's order ends with `mal_id`, so equal hits keep one order across pages */
+    private function adaptToShortQueries(Builder $builder, array $parameters, int $buckets, bool $tieBreak): array
     {
         if (strlen($builder->query) > 3) {
             return $parameters;
@@ -128,14 +134,15 @@ class JikanTypesenseEngine extends TypesenseEngine implements PaginatesEloquentM
 
         if (Str::startsWith($parameters['sort_by'], '_text_match')) {
             $titleAttribute = config('scout.typesense.model-settings.'.get_class($builder->model).'.search-parameters.title_attribute', 'title');
-            $parameters['sort_by'] = '_text_match:desc,'.$titleAttribute.':asc';
+            $parameters['sort_by'] = '_text_match:desc,'.$titleAttribute.':asc'.($tieBreak ? ',mal_id:asc' : '');
 
             return $parameters;
         }
 
         // the text match goes first, then the requested order
         $parts = collect(explode(',', Str::replace("(buckets:{$buckets})", '', $parameters['sort_by'])));
-        $parameters['sort_by'] = $parts->prepend($parts->pop())->implode(',');
+        $textMatch = $parts->first(fn (string $part) => Str::startsWith($part, '_text_match'));
+        $parameters['sort_by'] = $parts->reject(fn (string $part) => $part === $textMatch)->prepend($textMatch)->implode(',');
 
         return $parameters;
     }

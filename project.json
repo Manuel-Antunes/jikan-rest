@@ -134,6 +134,13 @@
         }
       }
     },
+    "search-doctor": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "XDEBUG_MODE=off php artisan search:doctor",
+        "cwd": "{projectRoot}"
+      }
+    },
     "seed": {
       "executor": "nx:run-commands",
       "options": {

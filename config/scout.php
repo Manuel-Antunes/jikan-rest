@@ -241,7 +241,9 @@ return [
                 'search-parameters' => [
                     'query_by' => 'title,title_transformed,title_english,title_english_transformed,title_japanese,title_japanese_transformed,title_synonyms',
                     'query_by_weights' => '2,2,1,1,3,3,1',
-                    'sort_by' => '_text_match(buckets:1):desc,popularity:asc,rank:asc',
+                    // Typesense takes three sort fields: mal_id (a fixed order for equal hits, so pages neither repeat
+                    // nor skip one) took the place of rank, which follows popularity closely
+                    'sort_by' => '_text_match(buckets:1):desc,popularity:asc,mal_id:asc',
                     'title_attribute' => 'title',
                 ],
             ],
@@ -263,6 +265,7 @@ return [
                 ],
                 'search-parameters' => [
                     'query_by' => 'name,name_kanji',
+                    'sort_by' => '_text_match(buckets:1):desc,member_favorites:desc,mal_id:asc',
                     'title_attribute' => 'name',
                 ],
             ],
@@ -284,6 +287,7 @@ return [
                 ],
                 'search-parameters' => [
                     'query_by' => 'name',
+                    'sort_by' => '_text_match(buckets:1):desc,members:desc,mal_id:asc',
                     'title_attribute' => 'name',
                 ],
             ],
@@ -345,6 +349,7 @@ return [
                 ],
                 'search-parameters' => [
                     'query_by' => 'name',
+                    'sort_by' => '_text_match(buckets:1):desc,count:desc,mal_id:asc',
                     'title_attribute' => 'name',
                 ],
             ],
@@ -415,7 +420,9 @@ return [
                 'search-parameters' => [
                     'query_by' => 'title,title_transformed,title_english,title_english_transformed,title_japanese,title_japanese_transformed,title_synonyms',
                     'query_by_weights' => '2,2,1,1,3,3,1',
-                    'sort_by' => '_text_match(buckets:1):desc,popularity:asc,rank:asc',
+                    // Typesense takes three sort fields: mal_id (a fixed order for equal hits, so pages neither repeat
+                    // nor skip one) took the place of rank, which follows popularity closely
+                    'sort_by' => '_text_match(buckets:1):desc,popularity:asc,mal_id:asc',
                     'title_attribute' => 'title',
                 ],
             ],
@@ -437,6 +444,7 @@ return [
                 ],
                 'search-parameters' => [
                     'query_by' => 'name,given_name,family_name,alternate_names',
+                    'sort_by' => '_text_match(buckets:1):desc,member_favorites:desc,mal_id:asc',
                     'title_attribute' => 'name',
                 ],
             ],
@@ -466,6 +474,7 @@ return [
                 ],
                 'search-parameters' => [
                     'query_by' => 'url,titles',
+                    'sort_by' => '_text_match(buckets:1):desc,favorites:desc,mal_id:asc',
                     'title_attribute' => 'titles',
                 ],
             ],

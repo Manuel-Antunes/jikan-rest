@@ -48,7 +48,8 @@ A federated anime GraphQL service (Jikan catalog on Laravel 13 + Lighthouse) tha
   page-only pagination). Filters on `filterable` fields (config/scout.php) run in Typesense, the other REST filters run on the
   Mongo documents and then the hits (at most `max_total_results`) are filtered and paged in the engine.
 - Fields `order_by` can sort a Typesense search by must be declared in the model's `collection-schema` (`$sortable` in config/scout.php);
-  changing the schema needs `scout:flush` + a re-import
+  changing the schema needs `scout:flush` + a re-import; `search:doctor` (`nx run anime-federation:search-doctor`)
+  reports a collection behind the config or the database
 - Negative cache for missing IDs: `SCRAPE_MISS_TTL` = 60s default
 
 ### GraphQL (Lighthouse 6, Apollo Federation 2.7)

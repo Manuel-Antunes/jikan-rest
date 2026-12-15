@@ -33,7 +33,8 @@ once in `App\Support\AnimeDocuments` (collection, key, fetch): add the next shar
    the DTO to it), and add the controller action and the route in `routes/web.v4.php`.
 4. **Resource** in `app/Http/Resources/V4/`: it receives the model; `$this->field` / `$this['field']` read its attributes.
 5. **Search fields**: a field `order_by` sorts by, or a filter Typesense should apply, must be declared in the model's
-   `collection-schema` in `config/scout.php` and output by `toSearchableArray()`; changing it needs `scout:flush` + a re-import.
+   `collection-schema` in `config/scout.php` and output by `toSearchableArray()`; changing it needs `scout:flush` + a re-import
+   (`php artisan search:doctor` lists the collections that still need it).
 6. **Tests**: fake MyAnimeList (`$this->app->instance('JikanParser', ...)`, see `tests/Concerns/UsesFakeMyAnimeList.php`),
    never the network. `tests/Integration/RouteSmokeCrawlTest` calls every registered `/v4` route; it must stay green.
 
