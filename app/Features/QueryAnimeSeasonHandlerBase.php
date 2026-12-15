@@ -2,13 +2,11 @@
 
 namespace App\Features;
 
-use App\Contracts\AnimeRepository;
 use App\Contracts\RequestHandler;
 use App\Dto\QueryAnimeSeasonCommand;
 use App\Enums\AnimeSeasonEnum;
 use App\Enums\AnimeTypeEnum;
 use App\Http\Resources\V4\AnimeCollection;
-use App\Support\CachedData;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Carbon;
@@ -16,40 +14,34 @@ use Symfony\Component\HttpFoundation\Exception\BadRequestException;
 
 /**
  * @template TRequest of QueryAnimeSeasonCommand
+ *
  * @implements RequestHandler<TRequest, JsonResponse>
  */
 abstract class QueryAnimeSeasonHandlerBase implements RequestHandler
 {
-    public function __construct(protected readonly AnimeRepository $repository)
-    {
-    }
-
     /**
-     * @param QueryAnimeSeasonCommand $request
-     * @return JsonResponse
+     * @param  QueryAnimeSeasonCommand  $request
      */
     public function handle($request): JsonResponse
     {
         $requestParams = collect($request->all());
-        $type = $requestParams->has("filter") ? $request->filter : null;
+        $type = $requestParams->has('filter') ? $request->filter : null;
         $results = $this->getSeasonItems($request, $type);
         // apply sfw, kids and unapproved filters
         /** @noinspection PhpUndefinedMethodInspection */
         $results = $results->filter($requestParams);
-        $results = $results->paginate($request->limit, ["*"], null, $request->page);
+        $results = $results->paginate($request->limit, ['*'], null, $request->page);
 
         $animeCollection = new AnimeCollection($results);
         $response = $animeCollection->response();
 
-        return $response->addJikanCacheFlags($request->getFingerPrint(), CachedData::from($animeCollection->collection));
+        return $response->addJikanCacheFlags($request->getFingerPrint());
     }
 
     /**
-     * @param TRequest $request
-     * @param ?AnimeTypeEnum $type
-     * @return Builder
+     * @param  TRequest  $request
      */
-    protected abstract function getSeasonItems($request, ?AnimeTypeEnum $type): Builder;
+    abstract protected function getSeasonItems($request, ?AnimeTypeEnum $type): Builder;
 
     protected function getSeasonRange(int $year, AnimeSeasonEnum $season): array
     {
@@ -67,11 +59,11 @@ abstract class QueryAnimeSeasonHandlerBase implements RequestHandler
 
         $to = Carbon::createFromDate($year, $monthEnd, 1)
             ->setTimezone(new \DateTimeZone('UTC'))
-            ->setTime(0,0);
+            ->setTime(0, 0);
 
         return [
             $from,
-            $to
+            $to,
         ];
     }
 }

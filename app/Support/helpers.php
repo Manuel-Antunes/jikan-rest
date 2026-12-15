@@ -1,30 +1,25 @@
 <?php
 
+use Illuminate\Cache\CacheManager;
+use Spatie\Enum\Laravel\Enum;
+
 // note: some of these are required for packages which are not entirely compatible with "lumen".
 
 // exact copy of "config_path" from laravel framework -- we want to make it available in lumen
-if (!function_exists("config_path")) {
+if (! function_exists('config_path')) {
     /**
      * Get the configuration path.
-     *
-     * @param  string  $path
-     * @return string
      */
-    function config_path(string $path = ""): string
+    function config_path(string $path = ''): string
     {
         return app()->configPath($path);
     }
 }
 
 // exact copy of "rescue" from laravel framework -- we want to make it available in lumen
-if (!function_exists('rescue')) {
+if (! function_exists('rescue')) {
     /**
      * Catch a potential exception and return a default value.
-     *
-     * @param  callable  $callback
-     * @param  mixed  $rescue
-     * @param  bool|callable  $report
-     * @return mixed
      */
     function rescue(callable $callback, mixed $rescue = null, bool|callable $report = true): mixed
     {
@@ -40,13 +35,10 @@ if (!function_exists('rescue')) {
     }
 }
 
-if (!function_exists('to_boolean')) {
+if (! function_exists('to_boolean')) {
 
     /**
      * Convert to boolean
-     *
-     * @param $booleable
-     * @return boolean
      */
     function to_boolean($booleable): bool
     {
@@ -54,33 +46,31 @@ if (!function_exists('to_boolean')) {
     }
 }
 
-
-if (!function_exists('max_results_per_page')) {
+if (! function_exists('max_results_per_page')) {
     function max_results_per_page(?int $fallbackLimit = null): int
     {
-        return app()->make("jikan-config")->maxResultsPerPage($fallbackLimit);
+        return app()->make('jikan-config')->maxResultsPerPage($fallbackLimit);
     }
 }
 
-if (!function_exists('text_match_buckets')) {
+if (! function_exists('text_match_buckets')) {
     function text_match_buckets(): int
     {
-        return app()->make("jikan-config")->textMatchBuckets();
+        return app()->make('jikan-config')->textMatchBuckets();
     }
 }
 
-if (!function_exists('app_path')) {
+if (! function_exists('app_path')) {
     /**
      * Get the path to the application folder.
-     *
-     * @param  string  $path
-     * @return string
      */
-    function app_path(?string $path = ""): string {
-        if ($path == "") {
+    function app_path(?string $path = ''): string
+    {
+        if ($path == '') {
             return base_path('app');
         }
-        return base_path('app/' . $path);
+
+        return base_path('app/'.$path);
     }
 }
 
@@ -91,9 +81,9 @@ if (! function_exists('cache')) {
      * If an array is passed, we'll assume you want to put to the cache.
      *
      * @param  mixed  ...$arguments  key|key,default|data,expiration|null
-     * @return mixed|\Illuminate\Cache\CacheManager
+     * @return mixed|CacheManager
      *
-     * @throws \InvalidArgumentException
+     * @throws InvalidArgumentException
      */
     function cache(...$arguments)
     {
@@ -115,11 +105,13 @@ if (! function_exists('cache')) {
     }
 }
 
-if (!function_exists("ensureEnumPrimitiveValue")) {
-    function ensureEnumPrimitiveValue(int|string|bool|float|null|\Spatie\Enum\Laravel\Enum $value): mixed {
-        if ($value instanceof \Spatie\Enum\Laravel\Enum) {
+if (! function_exists('ensureEnumPrimitiveValue')) {
+    function ensureEnumPrimitiveValue(int|string|bool|float|null|Enum $value): mixed
+    {
+        if ($value instanceof Enum) {
             return $value->value;
         }
+
         return $value;
     }
 }

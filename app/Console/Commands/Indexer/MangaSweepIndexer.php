@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands\Indexer;
 
-use App\Exceptions\Console\CommandAlreadyRunningException;
 use App\Exceptions\Console\FileNotFoundException;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -10,8 +9,6 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * Class MangaSweepIndexer
- *
- * @package App\Console\Commands\Indexer
  */
 class MangaSweepIndexer extends Command
 {
@@ -44,6 +41,7 @@ class MangaSweepIndexer extends Command
      * Execute the console command.
      *
      * @return void
+     *
      * @throws FileNotFoundException
      */
     public function handle()
@@ -54,23 +52,23 @@ class MangaSweepIndexer extends Command
         $malIds = array_fill_keys($this->fetchMalIds(), null);
 
         echo "Loading MAL IDs from local DB\n";
-        $results = DB::table('manga')->select('mal_id', '_id')->get();
+        $results = DB::table('manga')->select('mal_id')->get();
 
         echo "Compare MAL IDs\n";
         $remove = [];
 
         foreach ($results as $result) {
-            if (!array_key_exists($result['mal_id'], $malIds)) {
-                $remove[] = $result['_id'];
+            if (! array_key_exists($result->mal_id, $malIds)) {
+                echo 'Removing https://myanimelist.net/manga/'.$result->mal_id."\n";
+                $remove[] = $result->mal_id;
             }
         }
 
         echo "Delete removed MAL IDs\n";
-        DB::table('manga')->whereIn('_id', $remove)->delete();
+        DB::table('manga')->whereIn('mal_id', $remove)->delete();
     }
 
     /**
-     * @return array
      * @url https://github.com/purarue/mal-id-cache
      */
     private function fetchMalIds(): array

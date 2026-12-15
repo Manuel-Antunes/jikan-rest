@@ -4,21 +4,21 @@
 
 namespace Tests\Integration;
 
-use App\Person;
-use App\Testing\ScoutFlush;
+use App\Models\Person;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\UsesScoutFlush;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Tests\IntegrationTestCase;
 
 class PersonControllerTest extends IntegrationTestCase
 {
+    use UsesScoutFlush;
     use UsesSyntheticMongoDbTransaction;
-    use ScoutFlush;
 
-    public function testMain()
+    public function test_main()
     {
         Person::factory()->createOne([
-            "mal_id" => 1
+            'mal_id' => 1,
         ]);
         $this->get('/v4/people/1')
             ->assertStatus(200)
@@ -41,12 +41,11 @@ class PersonControllerTest extends IntegrationTestCase
             ]]);
     }
 
-
-    public function testAnimeography()
+    public function test_animeography()
     {
         Person::factory()->createOne([
-            "mal_id" => 1,
-            "anime_staff_positions" => [
+            'mal_id' => 1,
+            'anime_staff_positions' => [
                 [
                     'position' => 'Theme Song Performance',
                     'anime' => [
@@ -66,8 +65,8 @@ class PersonControllerTest extends IntegrationTestCase
                         ],
                         'title' => 'Anime Tenchou',
                     ],
-                ]
-            ]
+                ],
+            ],
         ]);
         $this->get('/v4/people/1/anime')
             ->assertStatus(200)
@@ -81,25 +80,25 @@ class PersonControllerTest extends IntegrationTestCase
                             'jpg' => [
                                 'image_url',
                                 'small_image_url',
-                                'large_image_url'
+                                'large_image_url',
                             ],
                             'webp' => [
                                 'image_url',
                                 'small_image_url',
-                                'large_image_url'
+                                'large_image_url',
                             ],
                         ],
-                        'title'
-                    ]
-                ]
+                        'title',
+                    ],
+                ],
             ]]);
     }
 
-    public function testMangaography()
+    public function test_mangaography()
     {
         Person::factory()->createOne([
-            "mal_id" => 1,
-            "published_manga" => [
+            'mal_id' => 1,
+            'published_manga' => [
                 [
                     'position' => 'Art',
                     'manga' => [
@@ -119,8 +118,8 @@ class PersonControllerTest extends IntegrationTestCase
                         ],
                         'title' => 'Anime Tenchou',
                     ],
-                ]
-            ]
+                ],
+            ],
         ]);
         $this->get('/v4/people/1/manga')
             ->assertStatus(200)
@@ -134,25 +133,25 @@ class PersonControllerTest extends IntegrationTestCase
                             'jpg' => [
                                 'image_url',
                                 'small_image_url',
-                                'large_image_url'
+                                'large_image_url',
                             ],
                             'webp' => [
                                 'image_url',
                                 'small_image_url',
-                                'large_image_url'
+                                'large_image_url',
                             ],
                         ],
-                        'title'
-                    ]
-                ]
+                        'title',
+                    ],
+                ],
             ]]);
     }
 
-    public function testVoices()
+    public function test_voices()
     {
         Person::factory()->createOne([
-            "mal_id" => 1,
-            "voice_acting_roles" => [
+            'mal_id' => 1,
+            'voice_acting_roles' => [
                 [
                     'role' => 'Main',
                     'anime' => [
@@ -186,8 +185,8 @@ class PersonControllerTest extends IntegrationTestCase
                         ],
                         'name' => 'Gilgamesh',
                     ],
-                ]
-            ]
+                ],
+            ],
         ]);
         $this->get('/v4/people/1/voices')
             ->assertStatus(200)
@@ -201,15 +200,15 @@ class PersonControllerTest extends IntegrationTestCase
                             'jpg' => [
                                 'image_url',
                                 'small_image_url',
-                                'large_image_url'
+                                'large_image_url',
                             ],
                             'webp' => [
                                 'image_url',
                                 'small_image_url',
-                                'large_image_url'
+                                'large_image_url',
                             ],
                         ],
-                        'title'
+                        'title',
                     ],
                     'character' => [
                         'mal_id',
@@ -223,34 +222,34 @@ class PersonControllerTest extends IntegrationTestCase
                                 'small_image_url',
                             ],
                         ],
-                        'name'
-                    ]
-                ]
+                        'name',
+                    ],
+                ],
             ]]);
     }
 
-    public function testPictures()
+    public function test_pictures()
     {
-        $document = $this->dummyScraperResultDocument('/v4/people/1/pictures', 'people', [
+        $document = $this->dummyScraperResultDocument('people:1:pictures', [
             'pictures' => [
                 [
                     'jpg' => [
                         'image_url' => 'https://cdn.myanimelist.net/images/voiceactors/10/34138.jpg',
                     ],
-                ]
-            ]
+                ],
+            ],
         ]);
-        DB::table("people_pictures")->insert($document);
+        DB::table('people_pictures')->insert($document);
         $this->get('/v4/people/1/pictures')
             ->assertStatus(200)
             ->assertJsonStructure([
                 'data' => [
                     [
                         'jpg' => [
-                            'image_url'
-                        ]
-                    ]
-                ]
+                            'image_url',
+                        ],
+                    ],
+                ],
             ]);
     }
 

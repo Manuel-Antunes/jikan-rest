@@ -15,9 +15,7 @@ final class EndpointCacheTtlMiddleware
 {
     // CacheOptions instance is singleton, so we set the ttl globally
     public function __construct(private readonly CacheOptions $cacheOptions,
-                                private readonly JikanConfig $jikanConfig)
-    {
-    }
+        private readonly JikanConfig $jikanConfig) {}
 
     public function handle(Request $request, Closure $next)
     {
@@ -28,6 +26,7 @@ final class EndpointCacheTtlMiddleware
         $response = $next($request);
 
         $this->cacheOptions->setTtl(null);
+
         return $response;
     }
 }

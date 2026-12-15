@@ -4,35 +4,38 @@ namespace App\Features;
 
 use App\Dto\MangaMoreInfoLookupCommand;
 use App\Http\Resources\V4\MoreInfoResource;
+use App\Models\CachedDocument;
+use App\Models\JikanApiModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
-use App\Support\CachedData;
 use Jikan\MyAnimeList\MalClient;
 use Jikan\Request\Manga\MangaMoreInfoRequest;
 
 /**
- * @extends RequestHandlerWithScraperCache<MangaMoreInfoLookupCommand, JsonResponse>
+ * @extends DocumentLookupHandler<MangaMoreInfoLookupCommand, JsonResponse>
  */
-final class MangaMoreInfoLookupHandler extends RequestHandlerWithScraperCache
+final class MangaMoreInfoLookupHandler extends DocumentLookupHandler
 {
     public function requestClass(): string
     {
         return MangaMoreInfoLookupCommand::class;
     }
 
-    protected function resource(CachedData $results): JsonResource
+    protected function resource(JikanApiModel $results): JsonResource
     {
         return new MoreInfoResource($results);
     }
 
-    protected function getScraperData(string $requestFingerPrint, Collection $requestParams): CachedData
+    protected function document(Collection $requestParams): JikanApiModel
     {
-        $id = $requestParams->get("id");
-        return $this->scraperService->findList(
-            $requestFingerPrint,
-            fn(MalClient $jikan, ?int $page = null) => collect(
-                ["moreinfo" => $jikan->getMangaMoreInfo(new MangaMoreInfoRequest($id))]
+        $id = $requestParams->get('id');
+
+        return CachedDocument::resolve(
+            'manga_moreinfo',
+            CachedDocument::key('manga', $id, 'moreinfo'),
+            fn (MalClient $jikan, ?int $page = null) => collect(
+                ['moreinfo' => $jikan->getMangaMoreInfo(new MangaMoreInfoRequest($id))]
             )
         );
     }

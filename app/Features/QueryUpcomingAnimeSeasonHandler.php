@@ -4,6 +4,7 @@ namespace App\Features;
 
 use App\Dto\QueryUpcomingAnimeSeasonCommand;
 use App\Enums\AnimeTypeEnum;
+use App\Models\Anime;
 use Illuminate\Contracts\Database\Query\Builder;
 
 /**
@@ -18,6 +19,6 @@ final class QueryUpcomingAnimeSeasonHandler extends QueryAnimeSeasonHandlerBase
 
     protected function getSeasonItems($request, ?AnimeTypeEnum $type): Builder
     {
-        return $this->repository->getUpcomingSeasonItems($type);
+        return Anime::query()->upcomingSeason($type);
     }
 }

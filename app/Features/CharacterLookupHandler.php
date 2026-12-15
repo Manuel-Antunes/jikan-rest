@@ -4,23 +4,25 @@ namespace App\Features;
 
 use App\Dto\CharacterLookupCommand;
 use App\Http\Resources\V4\CharacterResource;
-use App\Support\CachedData;
+use App\Models\Character;
+use App\Models\JikanApiModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Collection;
 
 /**
  * @extends ItemLookupHandler<CharacterLookupCommand, JsonResponse>
  */
 final class CharacterLookupHandler extends ItemLookupHandler
 {
-    protected function resource(CachedData $results): JsonResource
+    protected string $model = Character::class;
+
+    protected function resource(JikanApiModel $results): JsonResource
     {
         return new CharacterResource($results);
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function requestClass(): string
     {

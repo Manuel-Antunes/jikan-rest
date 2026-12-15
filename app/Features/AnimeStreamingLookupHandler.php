@@ -4,17 +4,19 @@ namespace App\Features;
 
 use App\Dto\AnimeStreamingLookupCommand;
 use App\Http\Resources\V4\StreamingLinksResource;
-use App\Support\CachedData;
+use App\Models\Anime;
+use App\Models\JikanApiModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Collection;
 
 /**
  * @extends ItemLookupHandler<AnimeStreamingLookupCommand, JsonResponse>
  */
 final class AnimeStreamingLookupHandler extends ItemLookupHandler
 {
-    protected function resource(CachedData $results): JsonResource
+    protected string $model = Anime::class;
+
+    protected function resource(JikanApiModel $results): JsonResource
     {
         return new StreamingLinksResource(
             $results
@@ -22,7 +24,7 @@ final class AnimeStreamingLookupHandler extends ItemLookupHandler
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function requestClass(): string
     {

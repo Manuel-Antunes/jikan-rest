@@ -2,40 +2,38 @@
 
 namespace App\Features;
 
-use App\Contracts\CachedScraperService;
-use App\Dto\LookupDataCommand;
 use App\Contracts\RequestHandler;
-use App\Support\CachedData;
+use App\Dto\LookupDataCommand;
+use App\GraphQL\Exceptions\CatalogNotFoundException;
+use App\Models\JikanApiModel;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 use Illuminate\Http\Response;
-use Illuminate\Support\Collection;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * @template TRequest of LookupDataCommand<TResponse>
  * @template TResponse of ResourceCollection|JsonResource|Response
+ *
  * @implements RequestHandler<TRequest, TResponse>
  */
 abstract class ItemLookupHandler implements RequestHandler
 {
-    public function __construct(protected readonly CachedScraperService $scraperService)
-    {
-    }
+    /** @var class-string<JikanApiModel> the model (using HasCrawlerSync) the item is read from */
+    protected string $model;
 
     /**
-     * @param TRequest|LookupDataCommand<TResponse> $request
+     * @param  TRequest|LookupDataCommand<TResponse>  $request
      * @return TResponse
-     * @throws NotFoundHttpException
+     *
+     * @throws CatalogNotFoundException
      */
     public function handle($request)
     {
-        $requestFingerprint = $request->getFingerPrint();
-        $results = $this->scraperService->find($request->id, $requestFingerprint);
+        // REST answers the full page: a document written from a MAL list (summary_only) is crawled again
+        $item = $this->model::resolveFresh($request->id, requireDetail: true);
 
-        $resource = $this->resource($results);
-        return $resource->response()->addJikanCacheFlags($requestFingerprint, $results);
+        return $this->resource($item)->response()->addJikanCacheFlags($request->getFingerPrint(), $item->modifiedAt);
     }
 
-    protected abstract function resource(CachedData $results): JsonResource;
+    abstract protected function resource(JikanApiModel $results): JsonResource;
 }

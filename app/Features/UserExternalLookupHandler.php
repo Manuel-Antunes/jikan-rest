@@ -4,9 +4,8 @@ namespace App\Features;
 
 use App\Dto\UserExternalLookupCommand;
 use App\Http\Resources\V4\ExternalLinksResource;
-use App\Support\CachedData;
+use App\Models\JikanApiModel;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Collection;
 
 /**
  * @extends UserLookupHandler<UserExternalLookupCommand>
@@ -18,7 +17,7 @@ final class UserExternalLookupHandler extends UserLookupHandler
         return UserExternalLookupCommand::class;
     }
 
-    protected function resource(CachedData $results): JsonResource
+    protected function resource(JikanApiModel $results): JsonResource
     {
         return new ExternalLinksResource($results);
     }

@@ -4,6 +4,7 @@ namespace App\Features;
 
 use App\Dto\QuerySpecificAnimeSeasonCommand;
 use App\Enums\AnimeTypeEnum;
+use App\Models\Anime;
 use Illuminate\Contracts\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 
@@ -23,11 +24,10 @@ final class QuerySpecificAnimeSeasonHandler extends QueryAnimeSeasonHandlerBase
          * @var Carbon $from
          * @var Carbon $to
          */
-
         [$from, $to] = $this->getSeasonRange($request->year, $request->season);
         $premiered = ucfirst($request->season)." {$request->year}";
         $includeContinuingItems = $request->continuing;
 
-        return $this->repository->getItemsBySeason($from, $to, $type, $premiered, $includeContinuingItems);
+        return Anime::query()->inSeason($from, $to, $type, $premiered, $includeContinuingItems);
     }
 }

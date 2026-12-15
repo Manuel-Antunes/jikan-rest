@@ -3,29 +3,33 @@
 namespace App\Jobs;
 
 use App\Http\HttpHelper;
-use GuzzleHttp\Client;
+use GuzzleHttp\Exception\GuzzleException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Cache;
-
+use Illuminate\Support\Facades\Log;
 
 /**
  * Class UpdateCacheJob
- * @package App\Jobs
  */
 class UpdateCacheJob extends Job
 {
-
     /**
      * @var string
      */
     protected $requestUri;
+
     protected $requestUriHash;
+
     protected $requestType;
+
     protected $requestCacheTtl;
+
     protected $requestCacheExpiry;
+
     protected $fingerprint;
+
     protected $cacheExpiryFingerprint;
+
     protected $requestCached;
 
     /**
@@ -49,9 +53,9 @@ class UpdateCacheJob extends Job
     }
 
     /**
-     * @throws \GuzzleHttp\Exception\GuzzleException
+     * @throws GuzzleException
      */
-    public function handle() : void
+    public function handle(): void
     {
 
         $queueFingerprint = "queue_update:{$this->fingerprint}";
@@ -59,11 +63,11 @@ class UpdateCacheJob extends Job
         $response = app('GuzzleClient')
             ->request(
                 'GET',
-                env('APP_URL') . $this->requestUri,
+                config('app.url').$this->requestUri,
                 [
                     'headers' => [
-                        'auth' => env('APP_KEY') // skip middleware
-                    ]
+                        'auth' => config('app.key'), // skip middleware
+                    ],
                 ]
             );
 
@@ -75,7 +79,7 @@ class UpdateCacheJob extends Job
         Cache::forever($this->cacheExpiryFingerprint, time() + $this->requestCacheTtl);
         app('redis')->del($queueFingerprint);
 
-        sleep((int) env('QUEUE_DELAY_PER_JOB', 5));
+        sleep((int) config('jikan.queue_delay_per_job'));
     }
 
     public function failed(\Exception $e)

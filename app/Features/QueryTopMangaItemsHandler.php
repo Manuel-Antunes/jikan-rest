@@ -2,53 +2,50 @@
 
 namespace App\Features;
 
-use App\Contracts\MangaRepository;
+use App\Concerns\ResolvesPaginatorParams;
 use App\Contracts\RequestHandler;
 use App\Dto\QueryTopMangaItemsCommand;
 use App\Enums\TopMangaFilterEnum;
 use App\Http\Resources\V4\MangaCollection;
-use App\Services\QueryBuilderPaginatorService;
+use App\Models\Manga;
 
 /**
  * @implements RequestHandler<QueryTopMangaItemsCommand, MangaCollection>
  */
 class QueryTopMangaItemsHandler implements RequestHandler
 {
-    public function __construct(private readonly MangaRepository $repository,
-                                private readonly QueryBuilderPaginatorService $paginatorService)
-    {
-    }
+    use ResolvesPaginatorParams;
 
     /**
-     * @param QueryTopMangaItemsCommand $request
+     * @param  QueryTopMangaItemsCommand  $request
+     *
      * @returns MangaCollection
      */
     public function handle($request): MangaCollection
     {
         $requestParams = collect($request->all());
+        ['limit' => $limit, 'page' => $page] = $this->getPaginatorParams($requestParams->get('limit'), $requestParams->get('page'));
         /**
          * @var ?TopMangaFilterEnum $filterType
          */
-        $filterType = $requestParams->has("filter") ? $request->filter : null;
-        $builder = match($filterType) {
-            TopMangaFilterEnum::publishing() => $this->repository->getTopPublishingItems(),
-            TopMangaFilterEnum::upcoming() => $this->repository->getTopUpcomingItems(),
-            TopMangaFilterEnum::bypopularity() => $this->repository->orderByPopularity(),
-            TopMangaFilterEnum::favorite() => $this->repository->orderByFavoriteCount(),
-            default => $this->repository->orderByScore()
+        $filterType = $requestParams->has('filter') ? $request->filter : null;
+        $builder = match ($filterType) {
+            TopMangaFilterEnum::publishing() => Manga::query()->topPublishing(),
+            TopMangaFilterEnum::upcoming() => Manga::query()->topUpcoming(),
+            TopMangaFilterEnum::bypopularity() => Manga::query()->orderByPopularity(),
+            TopMangaFilterEnum::favorite() => Manga::query()->orderByFavoriteCount(),
+            default => Manga::query()->orderByScore()
         };
 
         $builder = $builder->filter($requestParams);
 
         return new MangaCollection(
-            $this->paginatorService->paginate(
-                $builder, $requestParams->get("limit"), $requestParams->get("page")
-            )
+            $builder->paginate($limit, ['*'], 'page', $page)
         );
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function requestClass(): string
     {

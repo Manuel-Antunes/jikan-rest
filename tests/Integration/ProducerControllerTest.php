@@ -4,17 +4,17 @@
 
 namespace Tests\Integration;
 
-use App\Producers;
-use App\Testing\ScoutFlush;
+use App\Models\Producers;
+use Tests\Concerns\UsesScoutFlush;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Tests\IntegrationTestCase;
 
 class ProducerControllerTest extends IntegrationTestCase
 {
+    use UsesScoutFlush;
     use UsesSyntheticMongoDbTransaction;
-    use ScoutFlush;
 
-    public function testProducersListing()
+    public function test_producers_listing()
     {
         Producers::factory()->createOne();
         $this->get('/v4/producers')
@@ -29,8 +29,8 @@ class ProducerControllerTest extends IntegrationTestCase
                     'favorites',
                     'established',
                     'about',
-                    'count'
-                ]
+                    'count',
+                ],
             ]]);
     }
 }

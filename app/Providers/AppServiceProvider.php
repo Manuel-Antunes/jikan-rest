@@ -2,76 +2,66 @@
 
 namespace App\Providers;
 
-use App\Contracts\AnimeRepository;
-use App\Contracts\CachedScraperService;
-use App\Contracts\CharacterRepository;
-use App\Contracts\ClubRepository;
-use App\Contracts\MagazineRepository;
-use App\Contracts\MangaRepository;
 use App\Contracts\Mediator;
-use App\Contracts\PeopleRepository;
-use App\Contracts\ProducerRepository;
-use App\Contracts\Repository;
 use App\Contracts\RequestHandler;
-use App\Contracts\UnitOfWork;
-use App\Contracts\UserRepository;
+use App\Contracts\SearchAnalyticsService;
+use App\Exceptions\Handler;
+use App\Features;
+use App\GraphQL\Support\StrictGlobalId;
 use App\Macros\CollectionOffsetGetFirst;
 use App\Macros\ResponseJikanCacheFlags;
 use App\Macros\To2dArrayWithDottedKeys;
-use App\Mixins\ScoutBuilderMixin;
-use App\Repositories\AnimeGenresRepository;
-use App\Repositories\DefaultAnimeRepository;
-use App\Repositories\DefaultCharacterRepository;
-use App\Repositories\DefaultClubRepository;
-use App\Repositories\DefaultMagazineRepository;
-use App\Repositories\DefaultMangaRepository;
-use App\Repositories\DefaultPeopleRepository;
-use App\Repositories\DefaultProducerRepository;
-use App\Repositories\DefaultUserRepository;
-use App\Repositories\MangaGenresRepository;
-use App\Services\DefaultBuilderPaginatorService;
-use App\Services\DefaultCachedScraperService;
+use App\Models\Anime;
+use App\Models\Character;
+use App\Models\Club;
+use App\Models\GenreAnime;
+use App\Models\GenreManga;
+use App\Models\Magazine;
+use App\Models\Manga;
+use App\Models\Person;
+use App\Models\Producers;
+use App\Models\Profile;
 use App\Services\DefaultPrivateFieldMapperService;
-use App\Services\DefaultQueryBuilderService;
-use App\Services\DefaultScoutSearchService;
-use App\Services\ElasticScoutSearchService;
-use App\Services\EloquentBuilderPaginatorService;
-use App\Services\MongoSearchService;
+use App\Services\DefaultSearchAnalyticsService;
+use App\Services\DummySearchAnalyticsService;
 use App\Services\PrivateFieldMapperService;
-use App\Services\QueryBuilderPaginatorService;
-use App\Services\ScoutBuilderPaginatorService;
-use App\Services\ScoutSearchService;
-use App\Services\SearchEngineSearchService;
-use App\Services\SearchService;
-use App\Services\TypeSenseScoutSearchService;
+use App\Services\Search\JikanTypesenseEngine;
+use App\Services\Search\MongoTextEngine;
 use App\Support\CacheOptions;
 use App\Support\DefaultMediator;
 use App\Support\JikanConfig;
-use App\Support\JikanUnitOfWork;
 use Illuminate\Contracts\Container\BindingResolutionException;
+use Illuminate\Contracts\Debug\ExceptionHandler;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
-use Illuminate\Support\Env;
-use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Collection;
+use Illuminate\Support\ServiceProvider;
 use Jikan\MyAnimeList\MalClient;
-use Laravel\Scout\Builder as ScoutBuilder;
-use Typesense\LaravelTypesense\Typesense;
-use App\Features;
+use Laravel\Scout\EngineManager;
+use Nuwave\Lighthouse\GlobalId\GlobalId;
+use Sentry\State\Scope;
+use Symfony\Component\HttpClient\HttpClient;
+use Typesense\Client as Typesense;
 
 class AppServiceProvider extends ServiceProvider
 {
     /**
      * @throws \ReflectionException
-     * @throws \Illuminate\Contracts\Container\BindingResolutionException
+     * @throws BindingResolutionException
      */
     public function boot(): void
     {
         $this->registerMacros();
+        $this->registerSearchEngines();
 
-        if (env('REPORTING') && strtolower((string) env('REPORTING_DRIVER')) === 'sentry') {
-            \Sentry\configureScope(function (\Sentry\State\Scope $scope): void {
-                $scope->setTag('rest.jikan.version', env('APP_VERSION'));
+        // Not shouldBeStrict(): preventAccessingMissingAttributes would break the schemaless Mongo documents (and the GraphQL hydration stubs), which legitimately lack fields.
+        Model::preventSilentlyDiscardingAttributes(! $this->app->isProduction());
+        Model::preventLazyLoading(! $this->app->isProduction());
+
+        if (config('jikan.reporting') && strtolower((string) config('jikan.reporting_driver')) === 'sentry') {
+            \Sentry\configureScope(function (Scope $scope): void {
+                $scope->setTag('rest.jikan.version', config('jikan.version'));
                 $scope->setTag('parser.jikan.version', JIKAN_PARSER_VERSION);
             });
         }
@@ -84,27 +74,21 @@ class AppServiceProvider extends ServiceProvider
      * Register any application services.
      *
      * @throws \ReflectionException
-     * @throws \Illuminate\Contracts\Container\BindingResolutionException
-     * @return void
+     * @throws BindingResolutionException
      */
     public function register(): void
     {
-        $this->app->singleton(JikanConfig::class, fn() => new JikanConfig(config("jikan")));
-        $this->app->singleton(\App\Contracts\SearchAnalyticsService::class,
-            env("APP_ENV") !== "testing" ? \App\Services\DefaultSearchAnalyticsService::class :
-                \App\Services\DummySearchAnalyticsService::class);
-        $this->app->alias(JikanConfig::class, "jikan-config");
+        $this->app->singleton(JikanConfig::class, fn () => new JikanConfig(config('jikan')));
+        $this->app->singleton(SearchAnalyticsService::class,
+            ! $this->app->environment('testing') ? DefaultSearchAnalyticsService::class :
+                DummySearchAnalyticsService::class);
+        $this->app->alias(JikanConfig::class, 'jikan-config');
         // cache options class is used to share the request scope level cache settings
         $this->app->singleton(CacheOptions::class);
-        $this->app->singleton(CachedScraperService::class, DefaultCachedScraperService::class);
         $this->app->singleton(PrivateFieldMapperService::class, DefaultPrivateFieldMapperService::class);
-        $this->app->bind(QueryBuilderPaginatorService::class, DefaultBuilderPaginatorService::class);
-        if (static::getSearchIndexDriver($this->app) === "typesense") {
-            $this->app->singleton(\App\Services\TypesenseCollectionDescriptor::class);
-        }
-        $this->registerModelRepositories();
         $this->registerJikanBindings();
-        $this->app->singleton(\Illuminate\Contracts\Debug\ExceptionHandler::class, \App\Exceptions\Handler::class);
+        $this->app->bind(GlobalId::class, StrictGlobalId::class);
+        $this->app->singleton(ExceptionHandler::class, Handler::class);
     }
 
     /**
@@ -113,60 +97,29 @@ class AppServiceProvider extends ServiceProvider
      */
     private function registerJikanBindings(): void
     {
-        $httpClient = \Symfony\Component\HttpClient\HttpClient::create([
-            'timeout' => env('SOURCE_TIMEOUT', 1)
+        $httpClient = HttpClient::create([
+            'timeout' => config('jikan.source_timeout'),
         ]);
         $this->app->instance('HttpClient', $httpClient);
         $this->app->instance('JikanParser', new MalClient($httpClient));
         $this->app->instance('SerializerV4', SerializerFactory::createV4());
     }
 
-    private function getSearchService(Repository $repository): SearchService
+    /**
+     * `SCOUT_DRIVER=mongo` searches the model's collection with a MongoDB `$text` query; `typesense` is Scout's
+     * Typesense engine with this API's relevance tuning.
+     */
+    private function registerSearchEngines(): void
     {
-        if ($this->getSearchIndexesEnabledConfig($this->app)) {
-            $scoutDriver = static::getSearchIndexDriver($this->app);
-            $serviceClass = match ($scoutDriver) {
-                "typesense" => TypeSenseScoutSearchService::class,
-                // experimental
-                "Matchish\ScoutElasticSearch\Engines\ElasticSearchEngine" => ElasticScoutSearchService::class,
-                default => DefaultScoutSearchService::class
-            };
-
-            $scoutSearchService = $this->app->make($serviceClass, [
-                "repository" => $repository,
-            ]);
-            $result = new SearchEngineSearchService($scoutSearchService, $repository);
-        }
-        else {
-            $result = new MongoSearchService($repository);
-        }
-
-        return $result;
-    }
-
-    private function registerModelRepositories()
-    {
-        // note: We deliberately not included here any of the GenreRepository implementations.
-        //       We don't want to bind them to an abstract symbol.
-        $repositories = [
-            AnimeRepository::class => DefaultAnimeRepository::class,
-            MangaRepository::class => DefaultMangaRepository::class,
-            CharacterRepository::class => DefaultCharacterRepository::class,
-            ClubRepository::class => DefaultClubRepository::class,
-            MagazineRepository::class => DefaultMagazineRepository::class,
-            ProducerRepository::class => DefaultProducerRepository::class,
-            PeopleRepository::class => DefaultPeopleRepository::class,
-            UserRepository::class => DefaultUserRepository::class,
-        ];
-
-        foreach ($repositories as $abstract => $concrete) {
-            $this->app->singleton($abstract, $concrete);
-        }
-
-        $this->app->singleton(AnimeGenresRepository::class);
-        $this->app->singleton(MangaGenresRepository::class);
-
-        $this->app->singleton(UnitOfWork::class, JikanUnitOfWork::class);
+        $engines = $this->app->make(EngineManager::class);
+        $engines->extend('mongo', fn () => new MongoTextEngine);
+        $engines->extend('typesense', fn ($app) => new JikanTypesenseEngine(
+            new Typesense(config('scout.typesense.client-settings')),
+            config('scout.typesense.max_total_results', 1000),
+            config('scout.typesense'),
+            $app->make(JikanConfig::class),
+            $app->make(SearchAnalyticsService::class),
+        ));
     }
 
     private function registerRequestHandlers()
@@ -181,163 +134,132 @@ class AppServiceProvider extends ServiceProvider
          * registers them in the ioc container. For each request there is a request handler.
          * Validation for requests is specified in the DTOs.
          * Querying/Filtering entirely happens on the model side.
-         * The lines below explicitly define the mapping between request handlers and repositories.
-         * Repositories are just a bit of abstraction over models. They are making unit testing easier.
+         * The lines below explicitly define the mapping between request handlers and model prototypes.
+         * Every query starts from a fresh builder of the prototype ($model->newQuery()), so no query state is shared
+         * between requests.
          */
         $this->app->when(DefaultMediator::class)
             ->needs(RequestHandler::class)
             ->give(function ($app) {
-                /**
-                 * @var UnitOfWork $unitOfWorkInstance
-                 */
-                $unitOfWorkInstance = $app->make(UnitOfWork::class);
                 $searchRequestHandlersDescriptors = [
-                    Features\AnimeSearchHandler::class => $unitOfWorkInstance->anime(),
-                    Features\MangaSearchHandler::class => $unitOfWorkInstance->manga(),
-                    Features\CharacterSearchHandler::class => $unitOfWorkInstance->characters(),
-                    Features\PeopleSearchHandler::class => $unitOfWorkInstance->people(),
-                    Features\ClubSearchHandler::class => $unitOfWorkInstance->clubs(),
-                    Features\MagazineSearchHandler::class => $unitOfWorkInstance->magazines(),
-                    Features\ProducerSearchHandler::class => $unitOfWorkInstance->producers(),
+                    Features\AnimeSearchHandler::class => new Anime,
+                    Features\MangaSearchHandler::class => new Manga,
+                    Features\CharacterSearchHandler::class => new Character,
+                    Features\PeopleSearchHandler::class => new Person,
+                    Features\ClubSearchHandler::class => new Club,
+                    Features\MagazineSearchHandler::class => new Magazine,
+                    Features\ProducerSearchHandler::class => new Producers,
                 ];
                 $requestHandlers = [];
-                foreach ($searchRequestHandlersDescriptors as $handlerClass => $repositoryInstance) {
-                    $requestHandlers[] = $app->make($handlerClass, [
-                        "queryBuilderService" => $app->make(DefaultQueryBuilderService::class, [
-                            "searchService" => $this->getSearchService($repositoryInstance)
-                        ]),
-                    ]);
+                foreach ($searchRequestHandlersDescriptors as $handlerClass => $model) {
+                    $requestHandlers[] = $app->make($handlerClass, ['model' => $model]);
                 }
 
-                $queryTopItemsDescriptors = [
-                    Features\QueryTopAnimeItemsHandler::class => $unitOfWorkInstance->anime(),
-                    Features\QueryTopMangaItemsHandler::class => $unitOfWorkInstance->manga(),
-                    Features\QueryTopCharactersHandler::class => $unitOfWorkInstance->characters(),
-                    Features\QueryTopPeopleHandler::class => $unitOfWorkInstance->people(),
+                // request handlers which only depend on a model prototype
+                $requestHandlersWithOnlyModelDependency = [
+                    Features\QueryRandomCharacterHandler::class => new Character,
+                    Features\QueryRandomPersonHandler::class => new Person,
+                    Features\QueryRandomUserHandler::class => new Profile,
+                    Features\AnimeGenreListHandler::class => new GenreAnime,
+                    Features\MangaGenreListHandler::class => new GenreManga,
                 ];
 
-                foreach ($queryTopItemsDescriptors as $handlerClass => $repositoryInstance) {
-                    $requestHandlers[] = $app->make($handlerClass, [
-                        $repositoryInstance,
-                        // top queries don't use the search engine, so it's enough for them to use eloquent paginator
-                        $app->make(EloquentBuilderPaginatorService::class)
-                    ]);
+                foreach ($requestHandlersWithOnlyModelDependency as $handlerClass => $model) {
+                    $requestHandlers[] = $app->make($handlerClass, ['model' => $model]);
                 }
 
-                // request handlers which only depend on a repository instance
-                $requestHandlersWithOnlyRepositoryDependency = [
-                    Features\AnimeGenreListHandler::class => $unitOfWorkInstance->animeGenres(),
-                    Features\MangaGenreListHandler::class => $unitOfWorkInstance->mangaGenres(),
-                ];
-
-                foreach ($requestHandlersWithOnlyRepositoryDependency as $handlerClass => $repositoryInstance) {
-                    $requestHandlers[] = $app->make($handlerClass, ["repository" => $repositoryInstance]);
-                }
-
-                // request handlers which are fetching data through the jikan library from MAL, and caching the result.
-                $requestHandlersWithScraperService = [
-                    Features\AnimeFullLookupHandler::class => $unitOfWorkInstance->anime(),
-                    Features\AnimeLookupHandler::class => $unitOfWorkInstance->anime(),
-                    Features\UserSearchHandler::class => $unitOfWorkInstance->documents("common"),
-                    Features\QueryTopReviewsHandler::class => $unitOfWorkInstance->documents("common"),
-                    Features\UserByIdLookupHandler::class => $unitOfWorkInstance->documents("common"),
-                    Features\AnimeCharactersLookupHandler::class => $unitOfWorkInstance->documents("anime_characters_staff"),
-                    Features\AnimeStaffLookupHandler::class => $unitOfWorkInstance->documents("anime_characters_staff"),
-                    Features\AnimeEpisodesLookupHandler::class => $unitOfWorkInstance->documents("anime_episodes"),
-                    Features\AnimeEpisodeLookupHandler::class => $unitOfWorkInstance->documents("anime_episode"),
-                    Features\AnimeNewsLookupHandler::class => $unitOfWorkInstance->documents("anime_news"),
-                    Features\AnimeForumLookupHandler::class => $unitOfWorkInstance->documents("anime_forum"),
-                    Features\AnimeVideosLookupHandler::class => $unitOfWorkInstance->documents("anime_videos"),
-                    Features\AnimeVideosEpisodesLookupHandler::class => $unitOfWorkInstance->documents("anime_videos_episodes"),
-                    Features\AnimePicturesLookupHandler::class => $unitOfWorkInstance->documents("anime_pictures"),
-                    Features\AnimeStatsLookupHandler::class => $unitOfWorkInstance->documents("anime_stats"),
-                    Features\AnimeMoreInfoLookupHandler::class => $unitOfWorkInstance->documents("anime_moreinfo"),
-                    Features\AnimeRecommendationsLookupHandler::class => $unitOfWorkInstance->documents("anime_recommendations"),
-                    Features\AnimeReviewsLookupHandler::class => $unitOfWorkInstance->documents("anime_reviews"),
-                    Features\AnimeRelationsLookupHandler::class => $unitOfWorkInstance->anime(),
-                    Features\AnimeExternalLookupHandler::class => $unitOfWorkInstance->anime(),
-                    Features\AnimeStreamingLookupHandler::class => $unitOfWorkInstance->anime(),
-                    Features\AnimeThemesLookupHandler::class => $unitOfWorkInstance->anime(),
-                    Features\AnimeUserUpdatesLookupHandler::class => $unitOfWorkInstance->documents("anime_userupdates"),
-                    Features\CharacterLookupHandler::class => $unitOfWorkInstance->characters(),
-                    Features\CharacterFullLookupHandler::class => $unitOfWorkInstance->characters(),
-                    Features\CharacterAnimeLookupHandler::class => $unitOfWorkInstance->characters(),
-                    Features\CharacterMangaLookupHandler::class => $unitOfWorkInstance->characters(),
-                    Features\CharacterVoicesLookupHandler::class => $unitOfWorkInstance->characters(),
-                    Features\CharacterPicturesLookupHandler::class => $unitOfWorkInstance->documents("characters_pictures"),
-                    Features\ClubLookupHandler::class => $unitOfWorkInstance->clubs(),
-                    Features\ClubMembersLookupHandler::class => $unitOfWorkInstance->documents("clubs_members"),
-                    Features\ClubStaffLookupHandler::class => $unitOfWorkInstance->clubs(),
-                    Features\ClubRelationsLookupHandler::class => $unitOfWorkInstance->clubs(),
-                    Features\MangaCharactersLookupHandler::class => $unitOfWorkInstance->documents("manga_characters"),
-                    Features\MangaNewsLookupHandler::class => $unitOfWorkInstance->documents("manga_news"),
-                    Features\MangaForumLookupHandler::class => $unitOfWorkInstance->documents("manga_forum"),
-                    Features\MangaPicturesLookupHandler::class => $unitOfWorkInstance->documents("manga_pictures"),
-                    Features\MangaStatsLookupHandler::class => $unitOfWorkInstance->documents("manga_stats"),
-                    Features\MangaMoreInfoLookupHandler::class => $unitOfWorkInstance->documents("manga_moreinfo"),
-                    Features\MangaRecommendationsLookupHandler::class => $unitOfWorkInstance->documents("manga_recommendations"),
-                    Features\MangaUserUpdatesLookupHandler::class => $unitOfWorkInstance->documents("manga_userupdates"),
-                    Features\MangaReviewsLookupHandler::class => $unitOfWorkInstance->documents("manga_reviews"),
-                    Features\MangaLookupHandler::class => $unitOfWorkInstance->manga(),
-                    Features\MangaFullLookupHandler::class => $unitOfWorkInstance->manga(),
-                    Features\MangaRelationsLookupHandler::class => $unitOfWorkInstance->manga(),
-                    Features\MangaExternalLookupHandler::class => $unitOfWorkInstance->manga(),
-                    Features\PersonLookupHandler::class => $unitOfWorkInstance->people(),
-                    Features\PersonAnimeLookupHandler::class => $unitOfWorkInstance->people(),
-                    Features\PersonFullLookupHandler::class => $unitOfWorkInstance->people(),
-                    Features\PersonMangaLookupHandler::class => $unitOfWorkInstance->people(),
-                    Features\PersonVoicesLookupHandler::class => $unitOfWorkInstance->people(),
-                    Features\PersonPicturesLookupHandler::class => $unitOfWorkInstance->documents("people_pictures"),
-                    Features\ProducerLookupHandler::class => $unitOfWorkInstance->producers(),
-                    Features\ProducerFullLookupHandler::class => $unitOfWorkInstance->producers(),
-                    Features\ProducerExternalLookupHandler::class => $unitOfWorkInstance->producers(),
-                    Features\QueryAnimeRecommendationsHandler::class => $unitOfWorkInstance->documents("recommendations"),
-                    Features\QueryMangaRecommendationsHandler::class => $unitOfWorkInstance->documents("recommendations"),
-                    Features\QueryAnimeReviewsHandler::class => $unitOfWorkInstance->documents("reviews"),
-                    Features\QueryMangaReviewsHandler::class => $unitOfWorkInstance->documents("reviews"),
-                    Features\QueryAnimeSeasonListHandler::class => $unitOfWorkInstance->documents("season_archive"),
-                    Features\UserFullLookupHandler::class => $unitOfWorkInstance->users(),
-                    Features\UserProfileLookupHandler::class => $unitOfWorkInstance->users(),
-                    Features\UserStatisticsLookupHandler::class => $unitOfWorkInstance->users(),
-                    Features\UserFavoritesLookupHandler::class => $unitOfWorkInstance->users(),
-                    Features\UserUpdatesLookupHandler::class => $unitOfWorkInstance->users(),
-                    Features\UserAboutLookupHandler::class => $unitOfWorkInstance->users(),
-                    Features\UserHistoryLookupHandler::class => $unitOfWorkInstance->documents("users_history"),
-                    Features\UserFriendsLookupHandler::class => $unitOfWorkInstance->documents("users_friends"),
-                    Features\UserReviewsLookupHandler::class => $unitOfWorkInstance->documents("users_reviews"),
-                    Features\UserRecommendationsLookupHandler::class => $unitOfWorkInstance->documents("users_recommendations"),
-                    Features\UserClubsLookupHandler::class => $unitOfWorkInstance->documents("users_clubs"),
-                    Features\UserExternalLookupHandler::class => $unitOfWorkInstance->users(),
-                    Features\QueryRecentlyOnlineUsersHandler::class => $unitOfWorkInstance->documents("users_recently_online"),
-                    Features\QueryRecentlyAddedEpisodesHandler::class => $unitOfWorkInstance->documents("watch"),
-                    Features\QueryPopularEpisodesHandler::class => $unitOfWorkInstance->documents("watch"),
-                    Features\QueryRecentlyAddedPromoVideosHandler::class => $unitOfWorkInstance->documents("watch"),
-                    Features\QueryPopularPromoVideosHandler::class => $unitOfWorkInstance->documents("watch"),
-                    Features\QueryAnimeListOfUserHandler::class => $unitOfWorkInstance->documents("users_animelist"),
-                    Features\QueryMangaListOfUserHandler::class => $unitOfWorkInstance->documents("users_mangalist")
-                ];
-
-                foreach ($requestHandlersWithScraperService as $handlerClass => $repositoryInstance) {
-                    $jikan = $app->get("JikanParser");
-                    $serializer = $app->get("SerializerV4");
-                    $scraperService = $app->make(DefaultCachedScraperService::class,
-                        ["repository" => $repositoryInstance, "jikan" => $jikan, "serializer" => $serializer]);
-                    $requestHandlers[] = $app->make($handlerClass, [
-                        "scraperService" => $scraperService
-                    ]);
-                }
-
-                // automatically resolvable dependencies or no dependencies at all
+                // handlers whose dependencies the container resolves (the stored MyAnimeList documents are read through the models)
                 $requestHandlersWithNoDependencies = [
+                    // top queries don't use the search engine
+                    Features\QueryTopAnimeItemsHandler::class,
+                    Features\QueryTopMangaItemsHandler::class,
+                    Features\QueryTopCharactersHandler::class,
+                    Features\QueryTopPeopleHandler::class,
                     Features\QueryRandomAnimeHandler::class,
                     Features\QueryRandomMangaHandler::class,
-                    Features\QueryRandomCharacterHandler::class,
-                    Features\QueryRandomPersonHandler::class,
-                    Features\QueryRandomUserHandler::class,
                     Features\QueryAnimeSchedulesHandler::class,
                     Features\QueryCurrentAnimeSeasonHandler::class,
                     Features\QuerySpecificAnimeSeasonHandler::class,
-                    Features\QueryUpcomingAnimeSeasonHandler::class
+                    Features\QueryUpcomingAnimeSeasonHandler::class,
+                    Features\AnimeFullLookupHandler::class,
+                    Features\AnimeLookupHandler::class,
+                    Features\UserSearchHandler::class,
+                    Features\QueryTopReviewsHandler::class,
+                    Features\UserByIdLookupHandler::class,
+                    Features\AnimeCharactersLookupHandler::class,
+                    Features\AnimeStaffLookupHandler::class,
+                    Features\AnimeEpisodesLookupHandler::class,
+                    Features\AnimeEpisodeLookupHandler::class,
+                    Features\AnimeNewsLookupHandler::class,
+                    Features\AnimeForumLookupHandler::class,
+                    Features\AnimeVideosLookupHandler::class,
+                    Features\AnimeVideosEpisodesLookupHandler::class,
+                    Features\AnimePicturesLookupHandler::class,
+                    Features\AnimeStatsLookupHandler::class,
+                    Features\AnimeMoreInfoLookupHandler::class,
+                    Features\AnimeRecommendationsLookupHandler::class,
+                    Features\AnimeReviewsLookupHandler::class,
+                    Features\AnimeRelationsLookupHandler::class,
+                    Features\AnimeExternalLookupHandler::class,
+                    Features\AnimeStreamingLookupHandler::class,
+                    Features\AnimeThemesLookupHandler::class,
+                    Features\AnimeUserUpdatesLookupHandler::class,
+                    Features\CharacterLookupHandler::class,
+                    Features\CharacterFullLookupHandler::class,
+                    Features\CharacterAnimeLookupHandler::class,
+                    Features\CharacterMangaLookupHandler::class,
+                    Features\CharacterVoicesLookupHandler::class,
+                    Features\CharacterPicturesLookupHandler::class,
+                    Features\ClubLookupHandler::class,
+                    Features\ClubMembersLookupHandler::class,
+                    Features\ClubStaffLookupHandler::class,
+                    Features\ClubRelationsLookupHandler::class,
+                    Features\MangaCharactersLookupHandler::class,
+                    Features\MangaNewsLookupHandler::class,
+                    Features\MangaForumLookupHandler::class,
+                    Features\MangaPicturesLookupHandler::class,
+                    Features\MangaStatsLookupHandler::class,
+                    Features\MangaMoreInfoLookupHandler::class,
+                    Features\MangaRecommendationsLookupHandler::class,
+                    Features\MangaUserUpdatesLookupHandler::class,
+                    Features\MangaReviewsLookupHandler::class,
+                    Features\MangaLookupHandler::class,
+                    Features\MangaFullLookupHandler::class,
+                    Features\MangaRelationsLookupHandler::class,
+                    Features\MangaExternalLookupHandler::class,
+                    Features\PersonLookupHandler::class,
+                    Features\PersonAnimeLookupHandler::class,
+                    Features\PersonFullLookupHandler::class,
+                    Features\PersonMangaLookupHandler::class,
+                    Features\PersonVoicesLookupHandler::class,
+                    Features\PersonPicturesLookupHandler::class,
+                    Features\ProducerLookupHandler::class,
+                    Features\ProducerFullLookupHandler::class,
+                    Features\ProducerExternalLookupHandler::class,
+                    Features\QueryAnimeRecommendationsHandler::class,
+                    Features\QueryMangaRecommendationsHandler::class,
+                    Features\QueryAnimeReviewsHandler::class,
+                    Features\QueryMangaReviewsHandler::class,
+                    Features\QueryAnimeSeasonListHandler::class,
+                    Features\UserFullLookupHandler::class,
+                    Features\UserProfileLookupHandler::class,
+                    Features\UserStatisticsLookupHandler::class,
+                    Features\UserFavoritesLookupHandler::class,
+                    Features\UserUpdatesLookupHandler::class,
+                    Features\UserAboutLookupHandler::class,
+                    Features\UserHistoryLookupHandler::class,
+                    Features\UserFriendsLookupHandler::class,
+                    Features\UserReviewsLookupHandler::class,
+                    Features\UserRecommendationsLookupHandler::class,
+                    Features\UserClubsLookupHandler::class,
+                    Features\UserExternalLookupHandler::class,
+                    Features\QueryRecentlyOnlineUsersHandler::class,
+                    Features\QueryRecentlyAddedEpisodesHandler::class,
+                    Features\QueryPopularEpisodesHandler::class,
+                    Features\QueryRecentlyAddedPromoVideosHandler::class,
+                    Features\QueryPopularPromoVideosHandler::class,
+                    Features\QueryAnimeListOfUserHandler::class,
+                    Features\QueryMangaListOfUserHandler::class,
                 ];
 
                 foreach ($requestHandlersWithNoDependencies as $handlerClass) {
@@ -351,7 +273,6 @@ class AppServiceProvider extends ServiceProvider
     /**
      * @throws \ReflectionException
      * @throws BindingResolutionException
-     * @return void
      */
     private function registerMacros(): void
     {
@@ -359,62 +280,15 @@ class AppServiceProvider extends ServiceProvider
             ->reject(fn ($class, $macro) => Collection::hasMacro($macro))
             ->each(fn ($class, $macro) => Collection::macro($macro, app($class)()));
 
-        Response::macro("addJikanCacheFlags", app(ResponseJikanCacheFlags::class)());
-        JsonResponse::macro("addJikanCacheFlags", app(ResponseJikanCacheFlags::class)());
-
-        ScoutBuilder::mixin(new ScoutBuilderMixin());
+        Response::macro('addJikanCacheFlags', app(ResponseJikanCacheFlags::class)());
+        JsonResponse::macro('addJikanCacheFlags', app(ResponseJikanCacheFlags::class)());
     }
 
     private function collectionMacros(): array
     {
         return [
-            "to2dArrayWithDottedKeys" => To2dArrayWithDottedKeys::class,
-            "offsetGetFirst" => CollectionOffsetGetFirst::class
-        ];
-    }
-
-    private function getSearchIndexesEnabledConfig($app): bool
-    {
-        return $this->getSearchIndexDriver($app) != "null";
-    }
-
-    private static function getSearchIndexDriver($app): string
-    {
-        return $app["config"]->get("scout.driver");
-    }
-
-    public static function servicesToWarm(): array
-    {
-        $services = [
-            ScoutSearchService::class
-        ];
-
-        if (Env::get("SCOUT_DRIVER") === "typesense") {
-            $services[] = Typesense::class;
-        }
-
-        // experimental
-        if (Env::get("SCOUT_DRIVER") === "Matchish\ScoutElasticSearch\Engines\ElasticSearchEngine") {
-            $services[] = \Elastic\Elasticsearch\Client::class;
-        }
-
-        if (Env::get("SCOUT_DRIVER") !== "none" && Env::get("SCOUT_DRIVER")) {
-            $services[] = ScoutBuilderPaginatorService::class;
-        } else {
-            $services[] = EloquentBuilderPaginatorService::class;
-        }
-
-        return $services;
-    }
-
-    public static function servicesToClear(): array
-    {
-        return [
-            // in RoadRunner we want to reset the repositories after each request, because we cache the query builders in them.
-            // todo: refactor repositories to avoid caching query builders, so this step is not necessary
-            JikanUnitOfWork::class,
-            Mediator::class,
-            SearchService::class
+            'to2dArrayWithDottedKeys' => To2dArrayWithDottedKeys::class,
+            'offsetGetFirst' => CollectionOffsetGetFirst::class,
         ];
     }
 }

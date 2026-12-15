@@ -4,12 +4,41 @@ return [
     'max_results_per_page' => env('MAX_RESULTS_PER_PAGE', 25),
     'micro_caching_enabled' => env('MICROCACHING', false),
     'default_cache_expire' => env('CACHE_DEFAULT_EXPIRE', 86400),
+    // seconds a stored page of the MyAnimeList top or search (`catalog_feeds`) is served before it is crawled again
+    'feed_ttl' => (int) env('CACHE_FEED_EXPIRE', 3600),
+    // seconds a MyAnimeList 404 is remembered, so a missing anime is not scraped again on every request
+    'scrape_miss_ttl' => env('SCRAPE_MISS_TTL', 60),
+    'version' => env('APP_VERSION'),
+    'disable_user_lists' => (bool) env('DISABLE_USER_LISTS', false),
+    'reporting' => env('REPORTING', false),
+    'reporting_driver' => env('REPORTING_DRIVER'),
+    'caching' => env('CACHING'),
+    'micro_caching_expire' => env('MICROCACHING_EXPIRE', 60),
+    'queue_delay_per_job' => env('QUEUE_DELAY_PER_JOB', 5),
+    'source_timeout' => env('SOURCE_TIMEOUT', 1),
+    'source_bad_health_range' => env('SOURCE_BAD_HEALTH_RANGE'),
+    'source_bad_health_max_store' => env('SOURCE_BAD_HEALTH_MAX_STORE'),
+    'source_bad_health_recheck' => env('SOURCE_BAD_HEALTH_RECHECK'),
+    'source_good_health_score' => env('SOURCE_GOOD_HEALTH_SCORE'),
+    // events needed in the window before the health score may enable the failover
+    'source_bad_health_threshold' => (int) env('SOURCE_BAD_HEALTH_THRESHOLD', 10),
+    // seconds between two good heartbeat events written to MongoDB (per PHP process)
+    'source_heartbeat_interval' => (float) env('SOURCE_HEARTBEAT_INTERVAL', 1.0),
+    'github_reporting' => env('GITHUB_REPORTING', true),
+    'github_rest' => env('GITHUB_REST', 'jikan-me/jikan-rest'),
+    'github_api' => env('GITHUB_API', 'jikan-me/jikan'),
+    // CACHE_<TYPE>_EXPIRE per request type (the first url segment); falls back to default_cache_expire
+    'cache_expire_by_type' => collect([
+        'anime', 'manga', 'characters', 'people', 'seasons', 'producers', 'magazines', 'users', 'genres', 'top',
+        'clubs', 'reviews', 'recommendations', 'watch', 'random', 'search', 'meta', 'user', 'userlist',
+        '404', 'microcache',
+    ])->mapWithKeys(fn (string $type) => [$type => env('CACHE_'.strtoupper($type).'_EXPIRE')])->all(),
     'typesense_options' => [
         'text_match_buckets' => env('TYPESENSE_TEXT_MATCH_BUCKETS', 1),
         'typo_tokens_threshold' => env('TYPESENSE_TYPO_TOKENS_THRESHOLD'),
         'drop_tokens_threshold' => env('TYPESENSE_DROP_TOKENS_THRESHOLD'),
         'search_cutoff_ms' => env('TYPESENSE_SEARCH_CUTOFF_MS', 450),
-        'exhaustive_search' => env('TYPESENSE_ENABLE_EXHAUSTIVE_SEARCH', 'false')
+        'exhaustive_search' => env('TYPESENSE_ENABLE_EXHAUSTIVE_SEARCH', 'false'),
     ],
     'per_endpoint_cache_ttl' => [
         /**
@@ -148,5 +177,5 @@ return [
         'WatchController@popularEpisodes' => env('CACHE_DEFAULT_EXPIRE'),
         'WatchController@recentPromos' => env('CACHE_DEFAULT_EXPIRE'),
         'WatchController@popularPromos' => env('CACHE_DEFAULT_EXPIRE'),
-    ]
+    ],
 ];

@@ -2,42 +2,37 @@
 
 namespace App\Features;
 
-use App\Contracts\PeopleRepository;
+use App\Concerns\ResolvesPaginatorParams;
 use App\Contracts\RequestHandler;
 use App\Dto\QueryTopPeopleCommand;
 use App\Http\Resources\V4\PersonCollection;
-use App\Services\QueryBuilderPaginatorService;
+use App\Models\Person;
 
 /**
  * @implements RequestHandler<QueryTopPeopleCommand, PersonCollection>
  */
 class QueryTopPeopleHandler implements RequestHandler
 {
-    public function __construct(
-        private readonly PeopleRepository $repository,
-        private readonly QueryBuilderPaginatorService $paginatorService
-    )
-    {
-    }
+    use ResolvesPaginatorParams;
 
     /**
-     * @param QueryTopPeopleCommand $request
+     * @param  QueryTopPeopleCommand  $request
+     *
      * @returns PersonCollection
      */
     public function handle($request): PersonCollection
     {
         $requestParams = collect($request->all());
-        $topItemsQuery = $this->repository->topPeople()->filter($requestParams);
+        ['limit' => $limit, 'page' => $page] = $this->getPaginatorParams($requestParams->get('limit'), $requestParams->get('page'));
+        $topItemsQuery = Person::query()->top()->filter($requestParams);
 
-        $results = $this->paginatorService->paginate(
-            $topItemsQuery, $requestParams->get("limit"), $requestParams->get("page")
-        );
+        $results = $topItemsQuery->paginate($limit, ['*'], 'page', $page);
 
         return new PersonCollection($results);
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function requestClass(): string
     {

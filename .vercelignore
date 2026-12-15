@@ -1,0 +1,10 @@
+# the vercel-php runtime runs `composer install --no-dev` itself; ship only what the function needs
+/vendor
+/tests
+/coverage
+/target
+/dist
+/storage/app/indexer
+/bootstrap/cache/*.php
+/.phpunit.cache
+/error.log

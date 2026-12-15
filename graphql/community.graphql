@@ -1,0 +1,791 @@
+"""
+A member of MyAnimeList and their public profile. (Not the person in the app, which is `User`: the `MyAnimeListAccount`
+of a `User` links to one of these.)
+"""
+type MyAnimeListUser implements Node @key(fields: "id") @key(fields: "username") @hydrate @cacheControl(maxAge: 300) {
+  """
+  The global id of the member.
+  """
+  id: ID! @globalId @rename(attribute: "username")
+
+  """
+  The MyAnimeList id of the member; null where MyAnimeList cites the member by username only.
+  """
+  malId: Int @rename(attribute: "mal_id")
+
+  """
+  The username, MyAnimeList's key for a member.
+  """
+  username: String!
+
+  """
+  The profile page on MyAnimeList.
+  """
+  url: String!
+
+  """
+  The avatar; null when there is none.
+  """
+  images: ImageSet
+
+  """
+  When the member was last online; null when hidden.
+  """
+  lastOnline: DateTime @field(resolver: "App\\GraphQL\\Support\\CommunityFields@date")
+
+  """
+  As the profile says; null when hidden.
+  """
+  gender: String
+
+  """
+  The birthday; null when hidden.
+  """
+  birthday: Date @field(resolver: "App\\GraphQL\\Support\\CommunityFields@date")
+
+  """
+  As the profile says; null when hidden.
+  """
+  location: String
+
+  """
+  When the member joined MyAnimeList.
+  """
+  joined: DateTime @field(resolver: "App\\GraphQL\\Support\\CommunityFields@date")
+
+  """
+  The "About me" text; null when empty.
+  """
+  about: String
+
+  """
+  The numbers of the member's anime and manga lists.
+  """
+  statistics: MyAnimeListUserStatistics
+
+  """
+  The member's favorites, as nodes.
+  """
+  favorites: MyAnimeListUserFavorites
+
+  """
+  The latest changes the member made to their lists.
+  """
+  updates: [ListUpdate!]
+
+  """
+  What the member watched or read lately, newest first; `kind` keeps one media (both without it).
+  """
+  history(kind: WorkKind): [HistoryEntry!]
+
+  """
+  The member's friends.
+  """
+  friends(first: Int = 20 @rules(apply: ["integer", "min:1", "max:100"]), after: String): FriendConnection
+
+  """
+  The reviews the member wrote.
+  """
+  reviews(first: Int = 10 @rules(apply: ["integer", "min:1", "max:100"]), after: String): ReviewConnection
+
+  """
+  The recommendations the member wrote.
+  """
+  recommendations(first: Int = 10 @rules(apply: ["integer", "min:1", "max:100"]), after: String): RecommendationConnection
+
+  """
+  The clubs the member is in.
+  """
+  clubs(first: Int = 20 @rules(apply: ["integer", "min:1", "max:100"]), after: String): ClubConnection
+
+  """
+  The member's sites and profiles elsewhere.
+  """
+  externalLinks: [ExternalLink!] @rename(attribute: "external_links")
+
+  """
+  The member's anime list; `status` keeps one status (all without it).
+  """
+  animeList(status: AnimeListStatus, first: Int = 50 @rules(apply: ["integer", "min:1", "max:100"]), after: String): AnimeListConnection
+
+  """
+  The member's manga list; `status` keeps one status (all without it).
+  """
+  mangaList(status: MangaListStatus, first: Int = 50 @rules(apply: ["integer", "min:1", "max:100"]), after: String): MangaListConnection
+}
+
+"""
+The numbers of a member's lists.
+"""
+type MyAnimeListUserStatistics {
+  anime: ListStatistics
+  manga: ListStatistics
+}
+
+"""
+The numbers of one of a member's lists. For a manga list, `inProgress` is reading and `planned` plan to read.
+"""
+type ListStatistics {
+  """
+  The days spent watching (anime) or reading (manga).
+  """
+  days: Float
+  meanScore: Float
+  inProgress: Int
+  completed: Int
+  onHold: Int
+  dropped: Int
+  planned: Int
+  totalEntries: Int
+  """
+  Episodes watched, or chapters read.
+  """
+  progress: Int
+  """
+  Rewatched or reread entries.
+  """
+  repeated: Int
+  """
+  Volumes read (manga only).
+  """
+  volumes: Int
+}
+
+"""
+A member's favorites.
+"""
+type MyAnimeListUserFavorites {
+  animes: [Anime!]!
+  mangas: [Manga!]!
+  characters: [Character!]!
+  people: [Person!]!
+}
+
+"""
+A work a member watched or read lately.
+"""
+type HistoryEntry {
+  work: Work!
+  """
+  The episode or chapter reached.
+  """
+  increment: Int!
+  date: DateTime!
+}
+
+"""
+A page of a member's friends.
+"""
+type FriendConnection {
+  edges: [FriendEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+A friend of a member.
+"""
+type FriendEdge {
+  cursor: String!
+  node: MyAnimeListUser!
+  friendsSince: DateTime
+}
+
+"""
+Where an anime is in a member's list (`GET /users/{username}/animelist`).
+"""
+enum AnimeListStatus {
+  WATCHING
+  COMPLETED
+  ON_HOLD
+  DROPPED
+  PLAN_TO_WATCH
+}
+
+"""
+Where a manga is in a member's list (`GET /users/{username}/mangalist`).
+"""
+enum MangaListStatus {
+  READING
+  COMPLETED
+  ON_HOLD
+  DROPPED
+  PLAN_TO_READ
+}
+
+"""
+A page of a member's anime list.
+"""
+type AnimeListConnection {
+  edges: [AnimeListEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+An anime in a member's list, with what they recorded for it.
+"""
+type AnimeListEdge {
+  cursor: String!
+  node: Anime!
+  """
+  The status as MyAnimeList writes it in the list.
+  """
+  status: String
+  score: Int
+  episodesWatched: Int
+  isRewatching: Boolean
+  startDate: Date
+  finishDate: Date
+  tags: [String!]
+}
+
+"""
+A page of a member's manga list.
+"""
+type MangaListConnection {
+  edges: [MangaListEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+A manga in a member's list, with what they recorded for it.
+"""
+type MangaListEdge {
+  cursor: String!
+  node: Manga!
+  status: String
+  score: Int
+  chaptersRead: Int
+  volumesRead: Int
+  isRereading: Boolean
+  startDate: Date
+  finishDate: Date
+  tags: [String!]
+}
+
+"""
+A change a member made to a work on their list (`userUpdates` of a work, `updates` of a member).
+"""
+type ListUpdate {
+  """
+  Who made it.
+  """
+  user: MyAnimeListUser! @field(resolver: "App\\GraphQL\\Support\\CommunityFields@user")
+  """
+  The work, where the list does not make it obvious.
+  """
+  work: Work @field(resolver: "App\\GraphQL\\Support\\CommunityFields@work")
+  score: Int
+  """
+  The status as MyAnimeList writes it.
+  """
+  status: String
+  """
+  Episodes seen, or chapters read.
+  """
+  progress: Int @field(resolver: "App\\GraphQL\\Support\\CommunityFields@progress")
+  """
+  The episodes or chapters of the work; null when unknown.
+  """
+  total: Int @field(resolver: "App\\GraphQL\\Support\\CommunityFields@total")
+  """
+  Volumes read and the work's volumes (manga only).
+  """
+  volumesRead: Int @rename(attribute: "volumes_read")
+  volumesTotal: Int @rename(attribute: "volumes_total")
+  date: DateTime! @field(resolver: "App\\GraphQL\\Support\\CommunityFields@date")
+}
+
+"""
+A page of list updates.
+"""
+type ListUpdateConnection {
+  edges: [ListUpdateEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+A list update in a page.
+"""
+type ListUpdateEdge {
+  cursor: String!
+  node: ListUpdate!
+}
+
+"""
+A club of MyAnimeList.
+"""
+type Club implements Node @key(fields: "id") @key(fields: "malId") @hydrate @cacheControl(maxAge: 300) {
+  """
+  The global id of the club.
+  """
+  id: ID! @globalId @rename(attribute: "mal_id")
+
+  """
+  The MyAnimeList id of the club.
+  """
+  malId: Int! @rename(attribute: "mal_id")
+
+  name: String!
+  url: String!
+  images: ImageSet
+
+  """
+  How many members it has.
+  """
+  memberCount: Int @rename(attribute: "members")
+
+  """
+  The category, as MyAnimeList writes it (`Anime`, `Characters`...).
+  """
+  category: String
+
+  """
+  When it was created.
+  """
+  created: DateTime @field(resolver: "App\\GraphQL\\Support\\CommunityFields@date")
+
+  """
+  `public`, `private` or `secret`, as MyAnimeList writes it.
+  """
+  access: String
+
+  """
+  Its members.
+  """
+  members(first: Int = 36 @rules(apply: ["integer", "min:1", "max:100"]), after: String): MyAnimeListUserConnection
+
+  """
+  Its officers.
+  """
+  staff: [MyAnimeListUser!]
+
+  """
+  The animes, mangas and characters the club is about.
+  """
+  relations: ClubRelations
+}
+
+"""
+What a club is about.
+"""
+type ClubRelations {
+  animes: [Anime!]!
+  mangas: [Manga!]!
+  characters: [Character!]!
+}
+
+"""
+A page of clubs.
+"""
+type ClubConnection {
+  edges: [ClubEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+A club in a page.
+"""
+type ClubEdge {
+  cursor: String!
+  node: Club!
+}
+
+"""
+A page of members of MyAnimeList.
+"""
+type MyAnimeListUserConnection {
+  edges: [MyAnimeListUserEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+A member in a page.
+"""
+type MyAnimeListUserEdge {
+  cursor: String!
+  node: MyAnimeListUser!
+}
+
+"""
+A review a member wrote about a work.
+"""
+type Review @cacheControl(maxAge: 300) {
+  """
+  The global id of the review.
+  """
+  id: ID! @globalId @rename(attribute: "mal_id")
+
+  """
+  The MyAnimeList id of the review.
+  """
+  malId: Int! @rename(attribute: "mal_id")
+
+  url: String!
+  date: DateTime! @field(resolver: "App\\GraphQL\\Support\\CommunityFields@date")
+
+  """
+  The text of the review.
+  """
+  text: String! @rename(attribute: "review")
+
+  """
+  The overall score the author gave, from 1 to 10.
+  """
+  score: Int
+
+  """
+  MyAnimeList's tags on the review (`Recommended`, `Mixed Feelings`...).
+  """
+  tags: [String!]!
+
+  isSpoiler: Boolean! @rename(attribute: "is_spoiler")
+  isPreliminary: Boolean! @rename(attribute: "is_preliminary")
+
+  """
+  The episodes watched (anime) or chapters read (manga) when the author wrote it; null when unknown.
+  """
+  progress: Int @field(resolver: "App\\GraphQL\\Support\\CommunityFields@progress")
+
+  """
+  How the readers reacted.
+  """
+  reactions: ReviewReactions @field(resolver: "App\\GraphQL\\Support\\CommunityFields@reactions")
+
+  """
+  Who wrote it.
+  """
+  author: MyAnimeListUser! @field(resolver: "App\\GraphQL\\Support\\CommunityFields@user")
+
+  """
+  The work reviewed.
+  """
+  work: Work! @field(resolver: "App\\GraphQL\\Support\\CommunityFields@work")
+}
+
+"""
+How readers reacted to a review.
+"""
+type ReviewReactions {
+  overall: Int!
+  nice: Int!
+  loveIt: Int!
+  funny: Int!
+  confusing: Int!
+  informative: Int!
+  wellWritten: Int!
+  creative: Int!
+}
+
+"""
+A page of reviews.
+"""
+type ReviewConnection {
+  edges: [ReviewEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+A review in a page.
+"""
+type ReviewEdge {
+  cursor: String!
+  node: Review!
+}
+
+"""
+A recommendation a member wrote: if you liked one work, try the other.
+"""
+type Recommendation @cacheControl(maxAge: 300) {
+  """
+  The global id of the recommendation (MyAnimeList keys it by the pair of works).
+  """
+  id: ID! @globalId @rename(attribute: "mal_id")
+
+  """
+  The two works.
+  """
+  works: [Work!]! @field(resolver: "App\\GraphQL\\Support\\CommunityFields@works")
+
+  """
+  Why the member recommends it.
+  """
+  content: String!
+
+  author: MyAnimeListUser! @field(resolver: "App\\GraphQL\\Support\\CommunityFields@user")
+  date: DateTime @field(resolver: "App\\GraphQL\\Support\\CommunityFields@date")
+}
+
+"""
+A page of recommendations.
+"""
+type RecommendationConnection {
+  edges: [RecommendationEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+A recommendation in a page.
+"""
+type RecommendationEdge {
+  cursor: String!
+  node: Recommendation!
+}
+
+"""
+A news article MyAnimeList published.
+"""
+type NewsArticle @cacheControl(maxAge: 300) {
+  """
+  The global id of the article.
+  """
+  id: ID! @globalId @rename(attribute: "mal_id")
+  malId: Int! @rename(attribute: "mal_id")
+  url: String!
+  title: String!
+  date: DateTime! @field(resolver: "App\\GraphQL\\Support\\CommunityFields@date")
+  author: MyAnimeListUser @field(resolver: "App\\GraphQL\\Support\\CommunityFields@author")
+  """
+  The address of its discussion on the forum.
+  """
+  forumUrl: String @rename(attribute: "forum_url")
+  images: ImageSet
+  comments: Int!
+  """
+  The start of the text.
+  """
+  excerpt: String
+}
+
+"""
+A page of news articles.
+"""
+type NewsArticleConnection {
+  edges: [NewsArticleEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+A news article in a page.
+"""
+type NewsArticleEdge {
+  cursor: String!
+  node: NewsArticle!
+}
+
+"""
+A topic of MyAnimeList's forum.
+"""
+type ForumTopic @cacheControl(maxAge: 300) {
+  malId: Int! @rename(attribute: "mal_id")
+  url: String!
+  title: String!
+  date: DateTime! @field(resolver: "App\\GraphQL\\Support\\CommunityFields@date")
+  author: MyAnimeListUser @field(resolver: "App\\GraphQL\\Support\\CommunityFields@author")
+  comments: Int!
+  """
+  The latest comment; null when there is none.
+  """
+  lastComment: ForumComment @rename(attribute: "last_comment")
+}
+
+"""
+A comment of a forum topic.
+"""
+type ForumComment {
+  url: String!
+  author: MyAnimeListUser @field(resolver: "App\\GraphQL\\Support\\CommunityFields@author")
+  date: DateTime @field(resolver: "App\\GraphQL\\Support\\CommunityFields@date")
+}
+
+"""
+An anime with new episodes on MyAnimeList (`GET /watch/episodes`).
+"""
+type WatchEpisodes {
+  anime: Anime! @field(resolver: "App\\GraphQL\\Support\\CommunityFields@anime")
+  """
+  The latest episodes.
+  """
+  episodes: [EpisodeVideo!]! @field(resolver: "App\\GraphQL\\Support\\CommunityFields@episodes")
+  """
+  Whether the videos are only available in some regions.
+  """
+  regionLocked: Boolean! @rename(attribute: "region_locked")
+}
+
+"""
+A promo in MyAnimeList's watch page (`GET /watch/promos`).
+"""
+type WatchPromo {
+  anime: Anime! @field(resolver: "App\\GraphQL\\Support\\CommunityFields@anime")
+  title: String!
+  trailer: Trailer
+}
+
+"""
+A page of watch promos.
+"""
+type WatchPromoConnection {
+  edges: [WatchPromoEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+A watch promo in a page.
+"""
+type WatchPromoEdge {
+  cursor: String!
+  node: WatchPromo!
+}
+
+"""
+The kinds of clubs `GET /clubs` filters by.
+"""
+enum ClubType {
+  PUBLIC
+  PRIVATE
+  SECRET
+}
+
+"""
+The categories `GET /clubs` filters by.
+"""
+enum ClubCategory {
+  ANIME
+  MANGA
+  ACTORS_AND_ARTISTS
+  CHARACTERS
+  CITIES_AND_NEIGHBORHOODS
+  COMPANIES
+  CONVENTIONS
+  GAMES
+  JAPAN
+  MUSIC
+  OTHER
+  SCHOOLS
+}
+
+"""
+What `GET /clubs` can sort by.
+"""
+enum ClubOrderBy {
+  MAL_ID
+  NAME
+  MEMBERS_COUNT
+  CREATED
+}
+
+"""
+The genders `GET /users` filters by.
+"""
+enum Gender {
+  ANY
+  MALE
+  FEMALE
+  NONBINARY
+}
+
+"""
+How to find one club: give exactly one key.
+"""
+input ClubBy @validator {
+  id: ID @globalId(decode: ARRAY)
+  malId: Int
+}
+
+"""
+How to find one member of MyAnimeList: give exactly one key.
+"""
+input MyAnimeListUserBy @validator {
+  id: ID @globalId(decode: ARRAY)
+  username: String
+}
+
+extend type Query {
+  """
+  Clubs, as `GET /clubs` lists them. MyAnimeList has no club search the parser reads, so this is the local catalog
+  (filled by the indexers).
+  """
+  clubs(
+    query: String
+    type: ClubType
+    category: ClubCategory
+    orderBy: ClubOrderBy
+    sort: SortDirection
+    letter: String
+    first: Int @rules(apply: ["integer", "min:1", "max:100"])
+    after: String
+  ): ClubConnection!
+
+  """
+  Members of MyAnimeList, as `GET /users` lists them (MyAnimeList's member search).
+  """
+  myAnimeListUsers(
+    query: String
+    gender: Gender
+    location: String
+    minAge: Int
+    maxAge: Int
+    first: Int @rules(apply: ["integer", "min:1", "max:100"])
+    after: String
+  ): MyAnimeListUserConnection!
+
+  """
+  A club found by exactly one key; `NOT_FOUND` when MyAnimeList does not know it.
+  """
+  club(by: ClubBy!): Club
+
+  """
+  A member of MyAnimeList found by exactly one key; `NOT_FOUND` when MyAnimeList does not know them.
+  """
+  myAnimeListUser(by: MyAnimeListUserBy!): MyAnimeListUser
+
+  """
+  The most helpful reviews of MyAnimeList, as `GET /top/reviews`.
+  """
+  topReviews(type: WorkKind, spoilers: Boolean = false, preliminary: Boolean = true, first: Int @rules(apply: ["integer", "min:1", "max:100"]), after: String): ReviewConnection!
+
+  """
+  The latest reviews of animes or of mangas, as `GET /reviews/{anime|manga}`.
+  """
+  recentReviews(type: WorkKind!, spoilers: Boolean = false, preliminary: Boolean = true, first: Int @rules(apply: ["integer", "min:1", "max:100"]), after: String): ReviewConnection!
+
+  """
+  The latest recommendations of animes or of mangas, as `GET /recommendations/{anime|manga}`.
+  """
+  recentRecommendations(type: WorkKind!, first: Int @rules(apply: ["integer", "min:1", "max:100"]), after: String): RecommendationConnection!
+
+  """
+  The animes with new episodes, as `GET /watch/episodes`.
+  """
+  recentEpisodes: [WatchEpisodes!]!
+
+  """
+  The animes whose episodes are watched the most, as `GET /watch/episodes/popular`.
+  """
+  popularEpisodes: [WatchEpisodes!]!
+
+  """
+  The latest promos, as `GET /watch/promos`.
+  """
+  recentPromos(first: Int @rules(apply: ["integer", "min:1", "max:100"]), after: String): WatchPromoConnection!
+
+  """
+  The most watched promos, as `GET /watch/promos/popular`.
+  """
+  popularPromos: [WatchPromo!]!
+
+  """
+  A random member of the catalog, as `GET /random/users`.
+  """
+  randomMyAnimeListUser: MyAnimeListUser @cacheControl(maxAge: 0)
+}

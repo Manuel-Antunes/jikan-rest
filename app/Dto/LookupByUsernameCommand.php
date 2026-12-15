@@ -15,12 +15,14 @@ use Spatie\LaravelData\Data;
 
 /**
  * Base class for all requests/commands which are for looking up things by username.
+ *
  * @template T of ResourceCollection|JsonResource|Response
+ *
  * @implements DataRequest<T>
  */
 abstract class LookupByUsernameCommand extends Data implements DataRequest
 {
-    use MapsRouteParameters, HasRequestFingerprint;
+    use HasRequestFingerprint, MapsRouteParameters;
 
     #[StringType, Max(255), Min(3)]
     public string $username;

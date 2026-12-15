@@ -3,27 +3,29 @@
 namespace App\Features;
 
 use App\Dto\QueryRecentlyOnlineUsersCommand;
+use App\Models\CachedDocument;
+use App\Models\JikanApiModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
-use App\Support\CachedData;
 use Jikan\MyAnimeList\MalClient;
 use Jikan\Request\User\RecentlyOnlineUsersRequest;
 
 /**
- * @extends RequestHandlerWithScraperCache<QueryRecentlyOnlineUsersCommand, JsonResponse>
+ * @extends DocumentLookupHandler<QueryRecentlyOnlineUsersCommand, JsonResponse>
  */
-final class QueryRecentlyOnlineUsersHandler extends RequestHandlerWithScraperCache
+final class QueryRecentlyOnlineUsersHandler extends DocumentLookupHandler
 {
     public function requestClass(): string
     {
         return QueryRecentlyOnlineUsersCommand::class;
     }
 
-    protected function getScraperData(string $requestFingerPrint, Collection $requestParams): CachedData
+    protected function document(Collection $requestParams): JikanApiModel
     {
-        return $this->scraperService->findList(
-            $requestFingerPrint,
-            fn(MalClient $jikan, ?int $page = null) => ["results" => $jikan->getRecentOnlineUsers(new RecentlyOnlineUsersRequest())]
+        return CachedDocument::resolve(
+            'users_recently_online',
+            CachedDocument::key('users', 'recentlyonline'),
+            fn (MalClient $jikan, ?int $page = null) => ['results' => $jikan->getRecentOnlineUsers(new RecentlyOnlineUsersRequest)]
         );
     }
 }

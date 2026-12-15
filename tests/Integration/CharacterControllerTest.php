@@ -4,22 +4,21 @@
 
 namespace Tests\Integration;
 
-use App\Character;
-use App\Testing\ScoutFlush;
+use App\Models\Character;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\UsesScoutFlush;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Tests\IntegrationTestCase;
 
-
 class CharacterControllerTest extends IntegrationTestCase
 {
+    use UsesScoutFlush;
     use UsesSyntheticMongoDbTransaction;
-    use ScoutFlush;
 
-    public function testMain()
+    public function test_main()
     {
         Character::factory()->createOne([
-            "mal_id" => 1
+            'mal_id' => 1,
         ]);
         $this->get('/v4/characters/1')
             ->assertStatus(200)
@@ -41,17 +40,17 @@ class CharacterControllerTest extends IntegrationTestCase
             ]]);
     }
 
-    public function testAnimeography()
+    public function test_animeography()
     {
         Character::factory()->createOne([
-            "mal_id" => 1,
-            "animeography" => [
+            'mal_id' => 1,
+            'animeography' => [
                 [
-                    "role" => "Main",
-                    "anime" => [
-                        "mal_id" => 1,
-                        "url" => "https://myanimelist.net/anime/1/Cowboy_Bebop",
-                        "images" => [
+                    'role' => 'Main',
+                    'anime' => [
+                        'mal_id' => 1,
+                        'url' => 'https://myanimelist.net/anime/1/Cowboy_Bebop',
+                        'images' => [
                             'jpg' => [
                                 'image_url' => 'https://cdn.myanimelist.net/images/anime/4/19644.jpg?s=42d7666179a2851c99fada2e0ceb5da1',
                                 'small_image_url' => 'https://cdn.myanimelist.net/images/anime/4/19644t.jpg?s=42d7666179a2851c99fada2e0ceb5da1',
@@ -63,10 +62,10 @@ class CharacterControllerTest extends IntegrationTestCase
                                 'large_image_url' => 'https://cdn.myanimelist.net/images/anime/4/19644l.webp?s=42d7666179a2851c99fada2e0ceb5da1',
                             ],
                         ],
-                        "title" => "Cowboy Bebop"
-                    ]
-                ]
-            ]
+                        'title' => 'Cowboy Bebop',
+                    ],
+                ],
+            ],
         ]);
         $this->get('/v4/characters/1/anime')
             ->assertStatus(200)
@@ -80,31 +79,31 @@ class CharacterControllerTest extends IntegrationTestCase
                             'jpg' => [
                                 'image_url',
                                 'small_image_url',
-                                'large_image_url'
+                                'large_image_url',
                             ],
                             'webp' => [
                                 'image_url',
                                 'small_image_url',
-                                'large_image_url'
+                                'large_image_url',
                             ],
                         ],
-                        'title'
-                    ]
-                ]
+                        'title',
+                    ],
+                ],
             ]]);
     }
 
-    public function testMangaography()
+    public function test_mangaography()
     {
         Character::factory()->createOne([
-            "mal_id" => 1,
-            "mangaography" => [
+            'mal_id' => 1,
+            'mangaography' => [
                 [
-                    "role" => "Main",
-                    "manga" => [
-                        "mal_id" => 1,
-                        "url" => "https://myanimelist.net/anime/1/Cowboy_Bebop",
-                        "images" => [
+                    'role' => 'Main',
+                    'manga' => [
+                        'mal_id' => 1,
+                        'url' => 'https://myanimelist.net/anime/1/Cowboy_Bebop',
+                        'images' => [
                             'jpg' => [
                                 'image_url' => 'https://cdn.myanimelist.net/images/anime/4/19644.jpg?s=42d7666179a2851c99fada2e0ceb5da1',
                                 'small_image_url' => 'https://cdn.myanimelist.net/images/anime/4/19644t.jpg?s=42d7666179a2851c99fada2e0ceb5da1',
@@ -116,10 +115,10 @@ class CharacterControllerTest extends IntegrationTestCase
                                 'large_image_url' => 'https://cdn.myanimelist.net/images/anime/4/19644l.webp?s=42d7666179a2851c99fada2e0ceb5da1',
                             ],
                         ],
-                        "title" => "Cowboy Bebop"
-                    ]
-                ]
-            ]
+                        'title' => 'Cowboy Bebop',
+                    ],
+                ],
+            ],
         ]);
         $this->get('/v4/characters/1/manga')
             ->assertStatus(200)
@@ -133,24 +132,24 @@ class CharacterControllerTest extends IntegrationTestCase
                             'jpg' => [
                                 'image_url',
                                 'small_image_url',
-                                'large_image_url'
+                                'large_image_url',
                             ],
                             'webp' => [
                                 'image_url',
                                 'small_image_url',
-                                'large_image_url'
+                                'large_image_url',
                             ],
                         ],
-                        'title'
-                    ]
-                ]
+                        'title',
+                    ],
+                ],
             ]]);
     }
 
-    public function testVoices()
+    public function test_voices()
     {
         Character::factory()->createOne([
-            "mal_id" => 1
+            'mal_id' => 1,
         ]);
         $this->get('/v4/characters/1/voices')
             ->assertStatus(200)
@@ -165,24 +164,24 @@ class CharacterControllerTest extends IntegrationTestCase
                                 'image_url',
                             ],
                         ],
-                        'name'
-                    ]
-                ]
+                        'name',
+                    ],
+                ],
             ]]);
     }
 
-    public function testPictures()
+    public function test_pictures()
     {
-        $document = $this->dummyScraperResultDocument('/v4/characters/1/pictures', 'characters', [
+        $document = $this->dummyScraperResultDocument('characters:1:pictures', [
             'pictures' => [
                 [
                     'jpg' => [
                         'image_url' => 'https://cdn.myanimelist.net/images/characters/10/34138.jpg',
                     ],
-                ]
-            ]
+                ],
+            ],
         ]);
-        DB::table("characters_pictures")->insert($document);
+        DB::table('characters_pictures')->insert($document);
         $this->get('/v4/characters/1/pictures')
             ->assertStatus(200)
             ->assertJsonStructure([
@@ -190,9 +189,9 @@ class CharacterControllerTest extends IntegrationTestCase
                     [
                         'jpg' => [
                             'image_url',
-                        ]
-                    ]
-                ]
+                        ],
+                    ],
+                ],
             ]);
     }
 

@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\AnimeRatingEnum;
+use App\Enums\MangaTypeEnum;
+use App\Filters\FilterQueryString;
+use Illuminate\Support\Collection;
+use Jikan\Helper\Constants;
+use MongoDB\Laravel\Eloquent\Builder;
+use MongoDB\Laravel\Eloquent\Model;
+
+class JikanApiModel extends Model
+{
+    use FilterQueryString;
+
+    protected $connection = 'mongodb';
+
+    // Documents are cached scraper output, never request input: keep every scraped field.
+    protected $guarded = [];
+
+    /**
+     * The list of parameters which can be used to filter the result-set from the database.
+     * The available field names and "order_by" is allowed as values. If "order_by" is specified then the field name
+     * from the  "order_by" query string parameter will be used to sort the results.
+     *
+     * @var string[]
+     */
+    protected array $filters = [];
+
+    /**
+     * The cache metadata dates are stored as UTCDateTime by mongodb/laravel-mongodb,
+     * and the datetime cast hydrates them back as Carbon instances (Laravel 13 casts
+     * are supported by the package's DocumentModel trait).
+     *
+     * @var array
+     */
+    protected $casts = [
+        'createdAt' => 'datetime',
+        'modifiedAt' => 'datetime',
+    ];
+
+    /** @noinspection PhpUnused */
+    public function scopeRandom(Builder $query, int $numberOfRandomItems = 1, bool $sfw = false, bool $unapproved = false): Collection
+    {
+        return $query->raw(function (\MongoDB\Collection $collection) use ($numberOfRandomItems, $sfw, $unapproved) {
+            $sfwFilter = [
+                'demographics.mal_id' => [
+                    '$nin' => [
+                        Constants::GENRE_ANIME_HENTAI,
+                        Constants::GENRE_ANIME_EROTICA,
+                        Constants::GENRE_MANGA_HENTAI,
+                        Constants::GENRE_MANGA_EROTICA,
+                    ],
+                ],
+                'rating' => ['$ne' => AnimeRatingEnum::rx()->label],
+                'type' => ['$ne' => MangaTypeEnum::doujin()->label],
+                'genres.mal_id' => ['$nin' => [
+                    Constants::GENRE_ANIME_HENTAI,
+                    Constants::GENRE_MANGA_HENTAI,
+                ]],
+            ];
+
+            $pipelineParams = [
+                ['$sample' => ['size' => $numberOfRandomItems]],
+            ];
+
+            if ($sfw && $unapproved) {
+                array_unshift($pipelineParams, [
+                    '$match' => [
+                        ...$sfwFilter,
+                        'approved' => false,
+                    ],
+                ]);
+            } elseif ($sfw) {
+                array_unshift($pipelineParams, ['$match' => $sfwFilter]);
+            } elseif ($unapproved) {
+                array_unshift($pipelineParams, ['$match' => ['approved' => false]]);
+            }
+
+            return $collection->aggregate($pipelineParams);
+        });
+    }
+}

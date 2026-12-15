@@ -17,17 +17,11 @@
         <testsuite name="unit">
             <directory>./tests/Unit/</directory>
         </testsuite>
-
-        <testsuite name="feature">
-            <directory>./tests/Feature/</directory>
-        </testsuite>
     </testsuites>
 
     <coverage includeUncoveredFiles="false">
         <report>
-            <html outputDirectory="./coverage/html"/>
-            <xml outputDirectory="./coverage/xml"/>
-            <clover outputFile="./coverage/clover.xml"/>
+            <clover outputFile="./target/coverage/clover.xml"/>
             <text
                 outputFile="php://stdout"
                 showUncoveredFiles="false"
@@ -36,9 +30,17 @@
     </coverage>
 
     <php>
-        <env name="APP_ENV" value="testing"/>
-        <env name="CACHE_DRIVER" value="array"/>
-        <env name="QUEUE_CONNECTION" value="sync"/>
+        <ini name="memory_limit" value="1G"/>
+        <!-- Nx loads the .env files into the task environment. A forced <env> sets $_ENV and putenv() but not $_SERVER,
+             which Laravel reads first, so each value is also forced as <server>. -->
+        <env name="APP_ENV" value="testing" force="true"/>
+        <server name="APP_ENV" value="testing" force="true"/>
+        <env name="CACHE_STORE" value="array" force="true"/>
+        <server name="CACHE_STORE" value="array" force="true"/>
+        <env name="CACHE_DRIVER" value="array" force="true"/>
+        <server name="CACHE_DRIVER" value="array" force="true"/>
+        <env name="QUEUE_CONNECTION" value="sync" force="true"/>
+        <server name="QUEUE_CONNECTION" value="sync" force="true"/>
     </php>
 
     <source>

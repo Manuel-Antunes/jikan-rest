@@ -2234,7 +2234,44 @@
                         "description": "Returns recent anime reviews",
                         "content": {
                             "application/json": {
-                                "schema": {}
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/pagination"
+                                        },
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "allOf": [
+                                                            {
+                                                                "$ref": "#/components/schemas/anime_review"
+                                                            },
+                                                            {
+                                                                "properties": {
+                                                                    "anime": {
+                                                                        "$ref": "#/components/schemas/anime_meta"
+                                                                    }
+                                                                },
+                                                                "type": "object"
+                                                            },
+                                                            {
+                                                                "properties": {
+                                                                    "user": {
+                                                                        "$ref": "#/components/schemas/user_meta"
+                                                                    }
+                                                                },
+                                                                "type": "object"
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    ]
+                                }
                             }
                         }
                     },
@@ -2266,7 +2303,44 @@
                         "description": "Returns recent manga reviews",
                         "content": {
                             "application/json": {
-                                "schema": {}
+                                "schema": {
+                                    "allOf": [
+                                        {
+                                            "$ref": "#/components/schemas/pagination"
+                                        },
+                                        {
+                                            "properties": {
+                                                "data": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "allOf": [
+                                                            {
+                                                                "$ref": "#/components/schemas/manga_review"
+                                                            },
+                                                            {
+                                                                "properties": {
+                                                                    "anime": {
+                                                                        "$ref": "#/components/schemas/manga_meta"
+                                                                    }
+                                                                },
+                                                                "type": "object"
+                                                            },
+                                                            {
+                                                                "properties": {
+                                                                    "user": {
+                                                                        "$ref": "#/components/schemas/user_meta"
+                                                                    }
+                                                                },
+                                                                "type": "object"
+                                                            }
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    ]
+                                }
                             }
                         }
                     },
@@ -3442,6 +3516,9 @@
                                         "data": {
                                             "allOf": [
                                                 {
+                                                    "$ref": "#/components/schemas/pagination"
+                                                },
+                                                {
                                                     "properties": {
                                                         "data": {
                                                             "type": "array",
@@ -3450,12 +3527,7 @@
                                                                     {
                                                                         "allOf": [
                                                                             {
-                                                                                "properties": {
-                                                                                    "user": {
-                                                                                        "$ref": "#/components/schemas/user_meta"
-                                                                                    }
-                                                                                },
-                                                                                "type": "object"
+                                                                                "$ref": "#/components/schemas/anime_review"
                                                                             },
                                                                             {
                                                                                 "properties": {
@@ -3466,19 +3538,19 @@
                                                                                 "type": "object"
                                                                             },
                                                                             {
-                                                                                "$ref": "#/components/schemas/anime_review"
-                                                                            }
-                                                                        ]
-                                                                    },
-                                                                    {
-                                                                        "allOf": [
-                                                                            {
                                                                                 "properties": {
                                                                                     "user": {
                                                                                         "$ref": "#/components/schemas/user_meta"
                                                                                     }
                                                                                 },
                                                                                 "type": "object"
+                                                                            }
+                                                                        ]
+                                                                    },
+                                                                    {
+                                                                        "allOf": [
+                                                                            {
+                                                                                "$ref": "#/components/schemas/manga_review"
                                                                             },
                                                                             {
                                                                                 "properties": {
@@ -3489,7 +3561,12 @@
                                                                                 "type": "object"
                                                                             },
                                                                             {
-                                                                                "$ref": "#/components/schemas/manga_review"
+                                                                                "properties": {
+                                                                                    "user": {
+                                                                                        "$ref": "#/components/schemas/user_meta"
+                                                                                    }
+                                                                                },
+                                                                                "type": "object"
                                                                             }
                                                                         ]
                                                                     }
@@ -3498,9 +3575,6 @@
                                                         }
                                                     },
                                                     "type": "object"
-                                                },
-                                                {
-                                                    "$ref": "#/components/schemas/pagination"
                                                 }
                                             ]
                                         }
@@ -3919,6 +3993,9 @@
                                         "data": {
                                             "allOf": [
                                                 {
+                                                    "$ref": "#/components/schemas/pagination"
+                                                },
+                                                {
                                                     "properties": {
                                                         "data": {
                                                             "type": "array",
@@ -3927,12 +4004,7 @@
                                                                     {
                                                                         "allOf": [
                                                                             {
-                                                                                "properties": {
-                                                                                    "user": {
-                                                                                        "$ref": "#/components/schemas/user_meta"
-                                                                                    }
-                                                                                },
-                                                                                "type": "object"
+                                                                                "$ref": "#/components/schemas/anime_review"
                                                                             },
                                                                             {
                                                                                 "properties": {
@@ -3943,19 +4015,19 @@
                                                                                 "type": "object"
                                                                             },
                                                                             {
-                                                                                "$ref": "#/components/schemas/anime_review"
-                                                                            }
-                                                                        ]
-                                                                    },
-                                                                    {
-                                                                        "allOf": [
-                                                                            {
                                                                                 "properties": {
                                                                                     "user": {
                                                                                         "$ref": "#/components/schemas/user_meta"
                                                                                     }
                                                                                 },
                                                                                 "type": "object"
+                                                                            }
+                                                                        ]
+                                                                    },
+                                                                    {
+                                                                        "allOf": [
+                                                                            {
+                                                                                "$ref": "#/components/schemas/manga_review"
                                                                             },
                                                                             {
                                                                                 "properties": {
@@ -3966,7 +4038,12 @@
                                                                                 "type": "object"
                                                                             },
                                                                             {
-                                                                                "$ref": "#/components/schemas/manga_review"
+                                                                                "properties": {
+                                                                                    "user": {
+                                                                                        "$ref": "#/components/schemas/user_meta"
+                                                                                    }
+                                                                                },
+                                                                                "type": "object"
                                                                             }
                                                                         ]
                                                                     }
@@ -3975,9 +4052,6 @@
                                                         }
                                                     },
                                                     "type": "object"
-                                                },
-                                                {
-                                                    "$ref": "#/components/schemas/pagination"
                                                 }
                                             ]
                                         }
@@ -4249,12 +4323,19 @@
                 ]
             },
             "anime_search_query_type": {
-                "allOf": [
-                    {
-                        "$ref": "#/components/schemas/anime_types"
-                    }
-                ],
-                "description": "Available Anime types"
+                "description": "Available Anime types",
+                "type": "string",
+                "enum": [
+                    "tv",
+                    "movie",
+                    "ova",
+                    "special",
+                    "ona",
+                    "music",
+                    "cm",
+                    "pv",
+                    "tv_special"
+                ]
             },
             "characters_search_query_orderby": {
                 "description": "Available Character order_by properties",
@@ -4445,6 +4526,9 @@
                 "description": "Anime Episodes Resource",
                 "allOf": [
                     {
+                        "$ref": "#/components/schemas/pagination"
+                    },
+                    {
                         "properties": {
                             "data": {
                                 "type": "array",
@@ -4480,10 +4564,11 @@
                                         },
                                         "score": {
                                             "description": "Aggregated episode score (1.00 - 5.00) based on MyAnimeList user voting",
-                                            "type": "float",
-                                            "maximum": "5",
-                                            "minimum": "1",
-                                            "nullable": true
+                                            "type": "number",
+                                            "format": "float",
+                                            "nullable": true,
+                                            "maximum": 5,
+                                            "minimum": 1
                                         },
                                         "filler": {
                                             "description": "Filler episode",
@@ -4504,9 +4589,6 @@
                             }
                         },
                         "type": "object"
-                    },
-                    {
-                        "$ref": "#/components/schemas/pagination"
                     }
                 ]
             },
@@ -4524,6 +4606,9 @@
             "anime_videos_episodes": {
                 "description": "Anime Videos Episodes Resource",
                 "allOf": [
+                    {
+                        "$ref": "#/components/schemas/pagination"
+                    },
                     {
                         "properties": {
                             "data": {
@@ -4555,9 +4640,6 @@
                             }
                         },
                         "type": "object"
-                    },
-                    {
-                        "$ref": "#/components/schemas/pagination"
                     }
                 ]
             },
@@ -4675,6 +4757,9 @@
                 "description": "Anime resources currently airing",
                 "allOf": [
                     {
+                        "$ref": "#/components/schemas/pagination_plus"
+                    },
+                    {
                         "properties": {
                             "data": {
                                 "type": "array",
@@ -4684,15 +4769,15 @@
                             }
                         },
                         "type": "object"
-                    },
-                    {
-                        "$ref": "#/components/schemas/pagination_plus"
                     }
                 ]
             },
             "users_search": {
                 "description": "User Results",
                 "allOf": [
+                    {
+                        "$ref": "#/components/schemas/pagination"
+                    },
                     {
                         "properties": {
                             "data": {
@@ -4720,9 +4805,6 @@
                             }
                         },
                         "type": "object"
-                    },
-                    {
-                        "$ref": "#/components/schemas/pagination"
                     }
                 ]
             },
@@ -4775,6 +4857,9 @@
                 "description": "User Friends",
                 "allOf": [
                     {
+                        "$ref": "#/components/schemas/pagination"
+                    },
+                    {
                         "properties": {
                             "data": {
                                 "type": "array",
@@ -4807,15 +4892,15 @@
                             }
                         },
                         "type": "object"
-                    },
-                    {
-                        "$ref": "#/components/schemas/pagination"
                     }
                 ]
             },
             "user_clubs": {
                 "description": "User Clubs",
                 "allOf": [
+                    {
+                        "$ref": "#/components/schemas/pagination"
+                    },
                     {
                         "properties": {
                             "data": {
@@ -4840,15 +4925,15 @@
                             }
                         },
                         "type": "object"
-                    },
-                    {
-                        "$ref": "#/components/schemas/pagination"
                     }
                 ]
             },
             "watch_episodes": {
                 "description": "Watch Episodes",
                 "allOf": [
+                    {
+                        "$ref": "#/components/schemas/pagination"
+                    },
                     {
                         "properties": {
                             "data": {
@@ -4893,9 +4978,6 @@
                             }
                         },
                         "type": "object"
-                    },
-                    {
-                        "$ref": "#/components/schemas/pagination"
                     }
                 ]
             },
@@ -4906,12 +4988,10 @@
                         "$ref": "#/components/schemas/pagination"
                     },
                     {
-                        "type": "object",
                         "properties": {
                             "data": {
                                 "type": "array",
                                 "items": {
-                                    "type": "object",
                                     "properties": {
                                         "title": {
                                             "description": "Promo Title",
@@ -4923,10 +5003,12 @@
                                         "trailer": {
                                             "$ref": "#/components/schemas/trailer"
                                         }
-                                    }
+                                    },
+                                    "type": "object"
                                 }
                             }
-                        }
+                        },
+                        "type": "object"
                     }
                 ]
             },
@@ -5001,6 +5083,9 @@
                 "description": "Anime Collection Resource",
                 "allOf": [
                     {
+                        "$ref": "#/components/schemas/pagination_plus"
+                    },
+                    {
                         "properties": {
                             "data": {
                                 "type": "array",
@@ -5010,9 +5095,6 @@
                             }
                         },
                         "type": "object"
-                    },
-                    {
-                        "$ref": "#/components/schemas/pagination_plus"
                     }
                 ]
             },
@@ -5121,12 +5203,17 @@
                         "deprecated": true
                     },
                     "type": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/anime_types"
-                            }
-                        ],
-                        "nullable": true
+                        "description": "Anime Type",
+                        "type": "string",
+                        "nullable": true,
+                        "enum": [
+                            "TV",
+                            "OVA",
+                            "Movie",
+                            "Special",
+                            "ONA",
+                            "Music"
+                        ]
                     },
                     "source": {
                         "description": "Original Material/Source adapted from",
@@ -5141,12 +5228,12 @@
                     "status": {
                         "description": "Airing status",
                         "type": "string",
+                        "nullable": true,
                         "enum": [
                             "Finished Airing",
                             "Currently Airing",
                             "Not yet aired"
-                        ],
-                        "nullable": true
+                        ]
                     },
                     "airing": {
                         "description": "Airing boolean",
@@ -5163,6 +5250,7 @@
                     "rating": {
                         "description": "Anime audience rating",
                         "type": "string",
+                        "nullable": true,
                         "enum": [
                             "G - All Ages",
                             "PG - Children",
@@ -5170,8 +5258,7 @@
                             "R - 17+ (violence & profanity)",
                             "R+ - Mild Nudity",
                             "Rx - Hentai"
-                        ],
-                        "nullable": true
+                        ]
                     },
                     "score": {
                         "description": "Score",
@@ -5217,13 +5304,13 @@
                     "season": {
                         "description": "Season",
                         "type": "string",
+                        "nullable": true,
                         "enum": [
                             "summer",
                             "winter",
                             "spring",
                             "fall"
-                        ],
-                        "nullable": true
+                        ]
                     },
                     "year": {
                         "description": "Year",
@@ -5419,12 +5506,17 @@
                         "deprecated": true
                     },
                     "type": {
-                        "allOf": [
-                            {
-                                "$ref": "#/components/schemas/anime_types"
-                            }
-                        ],
-                        "nullable": true
+                        "description": "Anime Type",
+                        "type": "string",
+                        "nullable": true,
+                        "enum": [
+                            "TV",
+                            "OVA",
+                            "Movie",
+                            "Special",
+                            "ONA",
+                            "Music"
+                        ]
                     },
                     "source": {
                         "description": "Original Material/Source adapted from",
@@ -5439,12 +5531,12 @@
                     "status": {
                         "description": "Airing status",
                         "type": "string",
+                        "nullable": true,
                         "enum": [
                             "Finished Airing",
                             "Currently Airing",
                             "Not yet aired"
-                        ],
-                        "nullable": true
+                        ]
                     },
                     "airing": {
                         "description": "Airing boolean",
@@ -5461,6 +5553,7 @@
                     "rating": {
                         "description": "Anime audience rating",
                         "type": "string",
+                        "nullable": true,
                         "enum": [
                             "G - All Ages",
                             "PG - Children",
@@ -5468,8 +5561,7 @@
                             "R - 17+ (violence & profanity)",
                             "R+ - Mild Nudity",
                             "Rx - Hentai"
-                        ],
-                        "nullable": true
+                        ]
                     },
                     "score": {
                         "description": "Score",
@@ -5515,13 +5607,13 @@
                     "season": {
                         "description": "Season",
                         "type": "string",
+                        "nullable": true,
                         "enum": [
                             "summer",
                             "winter",
                             "spring",
                             "fall"
-                        ],
-                        "nullable": true
+                        ]
                     },
                     "year": {
                         "description": "Year",
@@ -5778,21 +5870,6 @@
                 },
                 "type": "object"
             },
-            "anime_types": {
-                "description": "Anime Type",
-                "type": "string",
-                "enum": [
-                    "TV",
-                    "OVA",
-                    "Movie",
-                    "Special",
-                    "ONA",
-                    "Music",
-                    "CM",
-                    "PV",
-                    "TV Special"
-                ]
-            },
             "character_anime": {
                 "description": "Character casted in anime",
                 "properties": {
@@ -5818,6 +5895,9 @@
                 "description": "Characters Search Resource",
                 "allOf": [
                     {
+                        "$ref": "#/components/schemas/pagination_plus"
+                    },
+                    {
                         "properties": {
                             "data": {
                                 "type": "array",
@@ -5827,9 +5907,6 @@
                             }
                         },
                         "type": "object"
-                    },
-                    {
-                        "$ref": "#/components/schemas/pagination_plus"
                     }
                 ]
             },
@@ -6008,6 +6085,9 @@
                 "description": "Clubs Search Resource",
                 "allOf": [
                     {
+                        "$ref": "#/components/schemas/pagination"
+                    },
+                    {
                         "properties": {
                             "data": {
                                 "type": "array",
@@ -6017,9 +6097,6 @@
                             }
                         },
                         "type": "object"
-                    },
-                    {
-                        "$ref": "#/components/schemas/pagination"
                     }
                 ]
             },
@@ -6862,6 +6939,9 @@
                 "description": "Magazine Collection Resource",
                 "allOf": [
                     {
+                        "$ref": "#/components/schemas/pagination"
+                    },
+                    {
                         "properties": {
                             "data": {
                                 "type": "array",
@@ -6871,9 +6951,6 @@
                             }
                         },
                         "type": "object"
-                    },
-                    {
-                        "$ref": "#/components/schemas/pagination"
                     }
                 ]
             },
@@ -6924,6 +7001,9 @@
                 "description": "Manga Search Resource",
                 "allOf": [
                     {
+                        "$ref": "#/components/schemas/pagination_plus"
+                    },
+                    {
                         "properties": {
                             "data": {
                                 "type": "array",
@@ -6933,9 +7013,6 @@
                             }
                         },
                         "type": "object"
-                    },
-                    {
-                        "$ref": "#/components/schemas/pagination_plus"
                     }
                 ]
             },
@@ -6992,6 +7069,7 @@
                     "type": {
                         "description": "Manga Type",
                         "type": "string",
+                        "nullable": true,
                         "enum": [
                             "Manga",
                             "Novel",
@@ -7001,8 +7079,7 @@
                             "Manhua",
                             "Manhwa",
                             "OEL"
-                        ],
-                        "nullable": true
+                        ]
                     },
                     "chapters": {
                         "description": "Chapter count",
@@ -7189,6 +7266,7 @@
                     "type": {
                         "description": "Manga Type",
                         "type": "string",
+                        "nullable": true,
                         "enum": [
                             "Manga",
                             "Novel",
@@ -7198,8 +7276,7 @@
                             "Manhua",
                             "Manhwa",
                             "OEL"
-                        ],
-                        "nullable": true
+                        ]
                     },
                     "chapters": {
                         "description": "Chapter count",
@@ -7458,6 +7535,9 @@
                 "description": "People Search",
                 "allOf": [
                     {
+                        "$ref": "#/components/schemas/pagination_plus"
+                    },
+                    {
                         "properties": {
                             "data": {
                                 "type": "array",
@@ -7471,9 +7551,6 @@
                             }
                         },
                         "type": "object"
-                    },
-                    {
-                        "$ref": "#/components/schemas/pagination_plus"
                     }
                 ]
             },
@@ -7722,6 +7799,9 @@
                 "description": "Producers Collection Resource",
                 "allOf": [
                     {
+                        "$ref": "#/components/schemas/pagination"
+                    },
+                    {
                         "properties": {
                             "data": {
                                 "type": "array",
@@ -7731,9 +7811,6 @@
                             }
                         },
                         "type": "object"
-                    },
-                    {
-                        "$ref": "#/components/schemas/pagination"
                     }
                 ]
             },
@@ -7862,6 +7939,9 @@
                             "type": "object",
                             "allOf": [
                                 {
+                                    "$ref": "#/components/schemas/anime_meta"
+                                },
+                                {
                                     "properties": {
                                         "type": {
                                             "type": "string"
@@ -7871,9 +7951,6 @@
                                         }
                                     },
                                     "type": "object"
-                                },
-                                {
-                                    "$ref": "#/components/schemas/anime_meta"
                                 }
                             ]
                         }
@@ -7885,6 +7962,9 @@
                             "type": "object",
                             "allOf": [
                                 {
+                                    "$ref": "#/components/schemas/manga_meta"
+                                },
+                                {
                                     "properties": {
                                         "type": {
                                             "type": "string"
@@ -7894,9 +7974,6 @@
                                         }
                                     },
                                     "type": "object"
-                                },
-                                {
-                                    "$ref": "#/components/schemas/manga_meta"
                                 }
                             ]
                         }
@@ -7927,7 +8004,6 @@
                 "type": "object"
             },
             "user_profile_full": {
-                "description": "Transform the resource into an array.",
                 "properties": {
                     "mal_id": {
                         "description": "MyAnimeList ID",
@@ -8104,7 +8180,6 @@
                 "type": "object"
             },
             "history": {
-                "description": "Transform the resource into an array.",
                 "properties": {
                     "entry": {
                         "$ref": "#/components/schemas/mal_url"
@@ -8267,7 +8342,6 @@
                 "type": "object"
             },
             "users_temp": {
-                "description": "Transform the resource into an array.",
                 "properties": {
                     "data": {
                         "type": "array",
@@ -8590,6 +8664,9 @@
                 "description": "Recommendations",
                 "allOf": [
                     {
+                        "$ref": "#/components/schemas/pagination"
+                    },
+                    {
                         "properties": {
                             "data": {
                                 "type": "array",
@@ -8627,9 +8704,6 @@
                             }
                         },
                         "type": "object"
-                    },
-                    {
-                        "$ref": "#/components/schemas/pagination"
                     }
                 ]
             },
@@ -8840,6 +8914,9 @@
                 "description": "Anime Reviews Resource",
                 "allOf": [
                     {
+                        "$ref": "#/components/schemas/pagination"
+                    },
+                    {
                         "properties": {
                             "data": {
                                 "type": "array",
@@ -8847,24 +8924,21 @@
                                     "type": "object",
                                     "allOf": [
                                         {
+                                            "$ref": "#/components/schemas/anime_review"
+                                        },
+                                        {
                                             "properties": {
                                                 "user": {
                                                     "$ref": "#/components/schemas/user_meta"
                                                 }
                                             },
                                             "type": "object"
-                                        },
-                                        {
-                                            "$ref": "#/components/schemas/anime_review"
                                         }
                                     ]
                                 }
                             }
                         },
                         "type": "object"
-                    },
-                    {
-                        "$ref": "#/components/schemas/pagination"
                     }
                 ]
             },
@@ -8872,6 +8946,9 @@
                 "description": "Manga Reviews Resource",
                 "allOf": [
                     {
+                        "$ref": "#/components/schemas/pagination"
+                    },
+                    {
                         "properties": {
                             "data": {
                                 "type": "array",
@@ -8879,24 +8956,21 @@
                                     "type": "object",
                                     "allOf": [
                                         {
+                                            "$ref": "#/components/schemas/manga_review"
+                                        },
+                                        {
                                             "properties": {
                                                 "user": {
                                                     "$ref": "#/components/schemas/user_meta"
                                                 }
                                             },
                                             "type": "object"
-                                        },
-                                        {
-                                            "$ref": "#/components/schemas/manga_review"
                                         }
                                     ]
                                 }
                             }
                         },
                         "type": "object"
-                    },
-                    {
-                        "$ref": "#/components/schemas/pagination"
                     }
                 ]
             },
@@ -8923,6 +8997,9 @@
             "anime_userupdates": {
                 "description": "Anime User Updates Resource",
                 "allOf": [
+                    {
+                        "$ref": "#/components/schemas/pagination"
+                    },
                     {
                         "properties": {
                             "data": {
@@ -8961,15 +9038,15 @@
                             }
                         },
                         "type": "object"
-                    },
-                    {
-                        "$ref": "#/components/schemas/pagination"
                     }
                 ]
             },
             "manga_userupdates": {
                 "description": "Manga User Updates Resource",
                 "allOf": [
+                    {
+                        "$ref": "#/components/schemas/pagination"
+                    },
                     {
                         "properties": {
                             "data": {
@@ -9014,9 +9091,6 @@
                             }
                         },
                         "type": "object"
-                    },
-                    {
-                        "$ref": "#/components/schemas/pagination"
                     }
                 ]
             }
@@ -9097,6 +9171,72 @@
             }
         }
     },
+    "tags": [
+        {
+            "name": "anime",
+            "description": "anime"
+        },
+        {
+            "name": "characters",
+            "description": "characters"
+        },
+        {
+            "name": "clubs",
+            "description": "clubs"
+        },
+        {
+            "name": "genres",
+            "description": "genres"
+        },
+        {
+            "name": "magazines",
+            "description": "magazines"
+        },
+        {
+            "name": "manga",
+            "description": "manga"
+        },
+        {
+            "name": "people",
+            "description": "people"
+        },
+        {
+            "name": "producers",
+            "description": "producers"
+        },
+        {
+            "name": "random",
+            "description": "random"
+        },
+        {
+            "name": "recommendations",
+            "description": "recommendations"
+        },
+        {
+            "name": "reviews",
+            "description": "reviews"
+        },
+        {
+            "name": "schedules",
+            "description": "schedules"
+        },
+        {
+            "name": "users",
+            "description": "users"
+        },
+        {
+            "name": "seasons",
+            "description": "seasons"
+        },
+        {
+            "name": "top",
+            "description": "top"
+        },
+        {
+            "name": "watch",
+            "description": "watch"
+        }
+    ],
     "externalDocs": {
         "description": "About",
         "url": "https://jikan.moe"

@@ -2,12 +2,9 @@
 
 namespace App\Dto;
 
-
 use Illuminate\Http\JsonResponse;
 
 /**
  * @extends LookupDataCommand<JsonResponse>
  */
-final class UserClubsLookupCommand extends LookupByUsernameCommand
-{
-}
+final class UserClubsLookupCommand extends LookupByUsernameCommand {}

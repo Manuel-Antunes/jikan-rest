@@ -1,0 +1,356 @@
+"""
+Where the anime lists a genre.
+"""
+enum GenreKind {
+  """
+  A genre (Action, Drama...).
+  """
+  GENRE
+  """
+  An explicit genre.
+  """
+  EXPLICIT
+  """
+  A theme (School, Isekai...).
+  """
+  THEME
+  """
+  A target audience (Shounen, Seinen...).
+  """
+  DEMOGRAPHIC
+}
+
+"""
+A genre, theme or demographic of MyAnimeList.
+"""
+type Genre implements Node @cacheControl(maxAge: 300) {
+  """
+  The global id of the genre. MyAnimeList numbers the genres of the anime and of the manga separately (`1` is Action
+  in both, `9` is Hentai in the anime and Ecchi in the manga), so the id carries the media: `Genre:anime-1` is not
+  `Genre:manga-1`.
+  """
+  id: ID! @globalId
+
+  """
+  The name of the genre.
+  """
+  name: String!
+
+  """
+  The page of the genre on MyAnimeList.
+  """
+  url: String!
+
+  """
+  The MyAnimeList id of the genre, within its media.
+  """
+  malId: Int! @rename(attribute: "mal_id")
+
+  """
+  Where the work lists it.
+  """
+  kind: GenreKind!
+
+  """
+  Whether it is a genre of animes or of mangas.
+  """
+  media: WorkKind!
+
+  """
+  How many works MyAnimeList lists under it; null where the genre was cited by a work.
+  """
+  count: Int
+
+  """
+  The works of the genre, as MyAnimeList's genre page lists them.
+  """
+  works(first: Int = 25 @rules(apply: ["integer", "min:1", "max:100"]), after: String): WorkConnection
+}
+
+"""
+A studio, producer or licensor of MyAnimeList.
+"""
+type Company implements Node @key(fields: "id") @key(fields: "malId") @hydrate @cacheControl(maxAge: 300) {
+  """
+  The global id of the company.
+  """
+  id: ID! @globalId @rename(attribute: "mal_id")
+
+  """
+  The MyAnimeList id of the company (MyAnimeList calls them producers).
+  """
+  malId: Int! @rename(attribute: "mal_id")
+
+  """
+  The name of the company.
+  """
+  name: String!
+
+  """
+  Every title MyAnimeList lists for the company.
+  """
+  titles: [Title!]!
+
+  """
+  The page of the company on MyAnimeList.
+  """
+  url: String!
+
+  """
+  The logo; null when there is none.
+  """
+  images: ImageSet
+
+  """
+  How many people marked the company as a favorite.
+  """
+  favorites: Int
+
+  """
+  When it was established; null when unknown.
+  """
+  established: Date
+
+  """
+  The text MyAnimeList shows about it; null when there is none.
+  """
+  about: String
+
+  """
+  How many animes MyAnimeList lists for it.
+  """
+  animeCount: Int @rename(attribute: "count")
+
+  """
+  Its official and related sites.
+  """
+  externalLinks: [ExternalLink!] @rename(attribute: "external_links")
+
+  """
+  The animes it made, produced or licensed, as MyAnimeList's page of the company lists them.
+  """
+  animes(first: Int = 25 @rules(apply: ["integer", "min:1", "max:100"]), after: String): AnimeConnection
+}
+
+"""
+A manga magazine of MyAnimeList.
+"""
+type Magazine implements Node @key(fields: "id") @key(fields: "malId") @hydrate @cacheControl(maxAge: 300) {
+  """
+  The global id of the magazine.
+  """
+  id: ID! @globalId @rename(attribute: "mal_id")
+
+  """
+  The MyAnimeList id of the magazine.
+  """
+  malId: Int! @rename(attribute: "mal_id")
+
+  """
+  The name of the magazine.
+  """
+  name: String!
+
+  """
+  The page of the magazine on MyAnimeList.
+  """
+  url: String!
+
+  """
+  How many mangas MyAnimeList lists for it.
+  """
+  mangaCount: Int @rename(attribute: "count")
+
+  """
+  The mangas serialized in it, as MyAnimeList's page of the magazine lists them.
+  """
+  mangas(first: Int = 25 @rules(apply: ["integer", "min:1", "max:100"]), after: String): MangaConnection
+}
+
+"""
+A page of companies.
+"""
+type CompanyConnection {
+  edges: [CompanyEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+A company in a page.
+"""
+type CompanyEdge {
+  cursor: String!
+  node: Company!
+}
+
+"""
+A page of magazines.
+"""
+type MagazineConnection {
+  edges: [MagazineEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+A magazine in a page.
+"""
+type MagazineEdge {
+  cursor: String!
+  node: Magazine!
+}
+
+"""
+The seasons of the year, as MyAnimeList splits them.
+"""
+enum SeasonName {
+  WINTER
+  SPRING
+  SUMMER
+  FALL
+}
+
+"""
+A year and the seasons MyAnimeList has pages for in it (`GET /seasons`).
+"""
+type SeasonYear {
+  year: Int!
+  seasons: [SeasonName!]!
+}
+
+"""
+The days `GET /schedules` filters by; `OTHER` airs on no fixed weekday, `UNKNOWN` has no day yet.
+"""
+enum Weekday {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+  SUNDAY
+  OTHER
+  UNKNOWN
+}
+
+"""
+Which group of genres `GET /genres/{anime|manga}` lists; all of them without it.
+"""
+enum GenreFilter {
+  GENRES
+  EXPLICIT_GENRES
+  THEMES
+  DEMOGRAPHICS
+}
+
+"""
+What `GET /producers` can sort by.
+"""
+enum CompanyOrderBy {
+  MAL_ID
+  COUNT
+  FAVORITES
+  ESTABLISHED
+}
+
+"""
+What `GET /magazines` can sort by.
+"""
+enum MagazineOrderBy {
+  MAL_ID
+  NAME
+  COUNT
+}
+
+"""
+How to find one company: give exactly one key.
+"""
+input CompanyBy @validator {
+  id: ID @globalId(decode: ARRAY)
+  malId: Int
+}
+
+"""
+How to find one magazine: give exactly one key.
+"""
+input MagazineBy @validator {
+  id: ID @globalId(decode: ARRAY)
+  malId: Int
+}
+
+extend type Query {
+  """
+  Companies (studios, producers, licensors), as `GET /producers` lists them: MyAnimeList's list of companies without a
+  text; the local catalog with one.
+  """
+  companies(
+    query: String
+    orderBy: CompanyOrderBy
+    sort: SortDirection
+    letter: String
+    first: Int @rules(apply: ["integer", "min:1", "max:100"])
+    after: String
+  ): CompanyConnection!
+
+  """
+  Magazines, as `GET /magazines` lists them; same sources as `companies`.
+  """
+  magazines(
+    query: String
+    orderBy: MagazineOrderBy
+    sort: SortDirection
+    letter: String
+    first: Int @rules(apply: ["integer", "min:1", "max:100"])
+    after: String
+  ): MagazineConnection!
+
+  """
+  The genres of animes or of mangas, as `GET /genres/{anime|manga}`.
+  """
+  genres(media: WorkKind!, filter: GenreFilter): [Genre!]!
+
+  """
+  The animes of a season, as `GET /seasons/{year}/{season}`.
+  """
+  season(
+    year: Int!
+    season: SeasonName!
+    filter: AnimeType
+    sfw: Boolean
+    unapproved: Boolean
+    continuing: Boolean
+    first: Int @rules(apply: ["integer", "min:1", "max:100"])
+    after: String
+  ): AnimeConnection!
+
+  """
+  The animes of the current season, as `GET /seasons/now`.
+  """
+  currentSeason(filter: AnimeType, sfw: Boolean, unapproved: Boolean, continuing: Boolean, first: Int @rules(apply: ["integer", "min:1", "max:100"]), after: String): AnimeConnection!
+
+  """
+  The animes of the next season, as `GET /seasons/upcoming`.
+  """
+  upcomingSeason(filter: AnimeType, sfw: Boolean, unapproved: Boolean, continuing: Boolean, first: Int @rules(apply: ["integer", "min:1", "max:100"]), after: String): AnimeConnection!
+
+  """
+  The years and seasons MyAnimeList has pages for, newest first, as `GET /seasons`.
+  """
+  seasonArchive: [SeasonYear!]!
+
+  """
+  The animes airing on a weekday (all of them without it), as `GET /schedules`.
+  """
+  schedule(filter: Weekday, kids: Boolean, sfw: Boolean, unapproved: Boolean, first: Int @rules(apply: ["integer", "min:1", "max:100"]), after: String): AnimeConnection!
+
+  """
+  A company found by exactly one key; `NOT_FOUND` when MyAnimeList does not know it.
+  """
+  company(by: CompanyBy!): Company
+
+  """
+  A magazine found by exactly one key; `NOT_FOUND` when MyAnimeList does not know it.
+  """
+  magazine(by: MagazineBy!): Magazine
+}

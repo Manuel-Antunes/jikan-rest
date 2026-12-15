@@ -5,9 +5,8 @@ namespace App\Http\Middleware;
 use App\Http\HttpHelper;
 use App\Support\JikanConfig;
 use Closure;
-use Illuminate\Support\Env;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Jikan\Exception\BadResponseException;
 
 class MicroCaching
 {
@@ -17,7 +16,6 @@ class MicroCaching
         'RandomController@characters',
         'RandomController@people',
         'RandomController@users',
-        'InsightsController@main'
     ];
 
     private readonly bool $isEnabled;
@@ -30,32 +28,28 @@ class MicroCaching
     /**
      * Handle an incoming request.
      *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  \Closure  $next
+     * @param  Request  $request
      * @return mixed
      */
     public function handle($request, Closure $next)
     {
-        if (!$this->isEnabled) {
+        if (! $this->isEnabled) {
             return $next($request);
         }
-        if (isset($request->route()[1]['uses'])) {
-            $route = explode('\\', $request->route()[1]['uses']);
-            $route = end($route);
-            if (\in_array($route, self::NO_CACHING)) {
-                return $next($request);
-            }
+        $action = $request->route()?->getActionName();
+        if (\is_string($action) && \in_array(\class_basename($action), self::NO_CACHING, true)) {
+            return $next($request);
         }
 
         // Allow bypass of caching if APP_KEY supplied in auth header
-        if ($request->header('auth') === env('APP_KEY')) {
+        if ($request->header('auth') === config('app.key')) {
             return $next($request);
         }
 
         // cache /v*/* paths only
         if (
             empty($request->segments())
-            || !isset($request->segments()[1])
+            || ! isset($request->segments()[1])
         ) {
             return $next($request);
         }
@@ -82,7 +76,7 @@ class MicroCaching
                 json_encode(
                     $response->getData()
                 ),
-                env('MICROCACHING_EXPIRE', 60)
+                config('jikan.micro_caching_expire')
             );
 
         } catch (\Exception $e) {
@@ -92,5 +86,4 @@ class MicroCaching
 
         return $response;
     }
-
 }

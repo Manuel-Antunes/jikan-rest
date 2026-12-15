@@ -4,7 +4,7 @@ namespace Database\Factories;
 
 use App\Enums\AnimeStatusEnum;
 use App\Enums\AnimeTypeEnum;
-use App\GenreAnime;
+use App\Models\GenreAnime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -12,7 +12,7 @@ class AnimeModelFactoryDescriptor implements MediaModelFactoryDescriptor
 {
     public function activityMarkerKeyName(): string
     {
-        return "aired";
+        return 'aired';
     }
 
     public function typeParamMap(): array
@@ -32,7 +32,7 @@ class AnimeModelFactoryDescriptor implements MediaModelFactoryDescriptor
 
     public function mediaName(): string
     {
-        return "anime";
+        return 'anime';
     }
 
     public function genreQueryBuilder(): Builder
@@ -47,6 +47,6 @@ class AnimeModelFactoryDescriptor implements MediaModelFactoryDescriptor
 
     public function activityMarkerLogicalKeyName(): string
     {
-        return "airing";
+        return 'airing';
     }
 }

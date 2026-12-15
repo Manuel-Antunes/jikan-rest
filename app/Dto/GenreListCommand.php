@@ -2,10 +2,10 @@
 
 namespace App\Dto;
 
+use App\Casts\EnumCast;
 use App\Enums\GenreFilterEnum;
 use App\Rules\Attributes\EnumValidation;
 use Spatie\LaravelData\Attributes\WithCast;
-use App\Casts\EnumCast;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\Optional;
 

@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 final class PreparesDataFixture extends Data
 {
-    use PreparesData, HasLimitParameter, HasPageParameter;
+    use HasLimitParameter, HasPageParameter, PreparesData;
 
     public string|Optional $filter;
 }
@@ -28,17 +28,17 @@ final class PreparesDataTraitTest extends TestCase
             'limit = 1, page = empty, filter = empty' => [['limit' => '1', 'page' => '', 'filter' => ''], ['limit' => 1]],
             'limit = 1, page = 2, filter = empty' => [
                 ['limit' => '1', 'page' => '2', 'filter' => ''],
-                ['limit' => 1, 'page' => 2]
+                ['limit' => 1, 'page' => 2],
             ],
             'limit = 1, page = 2, filter = somefilter' => [
                 ['limit' => '1', 'page' => '2', 'filter' => 'somefilter'],
-                ['limit' => 1, 'page' => 2, 'filter' => 'somefilter']
+                ['limit' => 1, 'page' => 2, 'filter' => 'somefilter'],
             ],
         ];
     }
 
-    #[DataProvider("paramsDataProvider")]
-    public function testShouldIgnoreEmptyParams(array $actual, $expected)
+    #[DataProvider('paramsDataProvider')]
+    public function test_should_ignore_empty_params(array $actual, $expected)
     {
         // laravel-data v4 pipeline passes (and expects back) plain arrays
         $sut = PreparesDataFixture::prepareForPipeline($actual);

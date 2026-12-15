@@ -4,27 +4,30 @@ namespace App\Features;
 
 use App\Contracts\DataRequest;
 use App\Http\Resources\V4\ResultsResource;
+use App\Models\CachedDocument;
+use App\Models\JikanApiModel;
 use Illuminate\Support\Collection;
-use App\Support\CachedData;
 use Jikan\MyAnimeList\MalClient;
 use Jikan\Request\Recommendations\RecentRecommendationsRequest;
 
 /**
  * @template TRequest of DataRequest<ResultsResource>
- * @extends RequestHandlerWithScraperCache<TRequest, ResultsResource>
+ *
+ * @extends DocumentLookupHandler<TRequest, ResultsResource>
  */
-abstract class QueryRecommendationsHandler extends RequestHandlerWithScraperCache
+abstract class QueryRecommendationsHandler extends DocumentLookupHandler
 {
-    protected abstract function recommendationType(): string;
+    abstract protected function recommendationType(): string;
 
-    protected function getScraperData(string $requestFingerPrint, Collection $requestParams): CachedData
+    protected function document(Collection $requestParams): JikanApiModel
     {
-        return $this->scraperService->findList(
-            $requestFingerPrint,
-            fn(MalClient $jikan, ?int $page = null) => $jikan->getRecentRecommendations(new RecentRecommendationsRequest(
+        return CachedDocument::resolve(
+            'recommendations',
+            CachedDocument::key('recommendations', $this->recommendationType(), $requestParams->get('page', 1)),
+            fn (MalClient $jikan, ?int $page = null) => $jikan->getRecentRecommendations(new RecentRecommendationsRequest(
                 $this->recommendationType(), $page
             )),
-            $requestParams->get("page", 1)
+            $requestParams->get('page', 1)
         );
     }
 }

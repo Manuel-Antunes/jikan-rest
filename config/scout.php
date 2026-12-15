@@ -1,5 +1,21 @@
 <?php
 
+// The numeric fields the REST `order_by` can sort a search by. `.*` (auto) alone does not make them sortable, and
+// declares nothing at all while the collection is empty, which fails the search with "no sortable field".
+$sortable = fn (array $fields) => array_map(
+    fn (string $type, string $name) => ['name' => $name, 'type' => $type, 'optional' => $name !== 'mal_id', 'sort' => true],
+    array_values($fields),
+    array_keys($fields),
+);
+
+// The fields the REST filters evaluate in Typesense (`filterable` below): declared too, because an empty collection
+// declares nothing through `.*`, and a filter on an unknown field fails the search.
+$filterable = fn (array $fields) => array_map(
+    fn (string $type, string $name) => ['name' => $name, 'type' => $type, 'optional' => true],
+    array_values($fields),
+    array_keys($fields),
+);
+
 return [
 
     /*
@@ -11,11 +27,15 @@ return [
     | using Laravel Scout. This connection is used when syncing all models
     | to the search service. You should adjust this based on your needs.
     |
-    | Supported: "algolia", "meilisearch", "database", "collection", "typesense", "elasticsearch", "null"
+    | Supported: "mongo" (MongoDB `$text` search in the models' own collections, the default) and "typesense".
+    | The legacy "null"/"none" values mean "mongo".
     |
     */
 
-    'driver' => env('SCOUT_DRIVER', 'null'),
+    'driver' => match (env('SCOUT_DRIVER')) {
+        null, '', 'none' => 'mongo',
+        default => env('SCOUT_DRIVER'),
+    },
 
     /*
     |--------------------------------------------------------------------------
@@ -125,51 +145,398 @@ return [
     | source search engine. Below, you can state
     | the host and key information for your own TypeSense installation.
     |
-    | See: https://github.com/typesense/laravel-scout-typesense-driver
-    | https://typesense.org/docs/
+    | See: https://typesense.org/docs/
     |
     */
 
     'typesense' => [
-        'api_key'         => env('TYPESENSE_API_KEY','abcd'),
-        'nodes'           => [
-            [
-                'host'     => env('TYPESENSE_HOST', 'localhost'),
-                'port'     => env('TYPESENSE_PORT', '8108'),
-                'path'     => '',
+        'client-settings' => [
+            'api_key' => env('TYPESENSE_API_KEY', 'abcd'),
+            'nodes' => [
+                [
+                    'host' => env('TYPESENSE_HOST', 'localhost'),
+                    'port' => env('TYPESENSE_PORT', '8108'),
+                    'path' => env('TYPESENSE_PATH', ''),
+                    'protocol' => env('TYPESENSE_PROTOCOL', 'http'),
+                ],
+            ],
+            'nearest_node' => [
+                'host' => env('TYPESENSE_HOST', 'localhost'),
+                'port' => env('TYPESENSE_PORT', '8108'),
+                'path' => env('TYPESENSE_PATH', ''),
                 'protocol' => env('TYPESENSE_PROTOCOL', 'http'),
             ],
+            'connection_timeout_seconds' => 2,
+            'healthcheck_interval_seconds' => 30,
+            'num_retries' => 3,
+            'retry_interval_seconds' => 1,
         ],
-        'nearest_node'    => [
-            'host'     => env('TYPESENSE_HOST', 'localhost'),
-            'port'     => env('TYPESENSE_PORT', '8108'),
-            'path'     => '',
-            'protocol' => env('TYPESENSE_PROTOCOL', 'http'),
-        ],
-        'connection_timeout_seconds'   => 2,
-        'healthcheck_interval_seconds' => 30,
-        'num_retries'                  => 3,
-        'retry_interval_seconds'       => 1,
-    ],
-
-    'elasticsearch' => [
-        'host' => env('ELASTICSEARCH_HOST'),
-        'indices' => [
-            'mappings' => [
-                'default' => [
-                    'properties' => [
-                        'id' => [
-                            'type' => 'keyword',
+        'max_total_results' => 1000,
+        'import_action' => 'upsert',
+        'model-settings' => [
+            'App\\Models\\Anime' => [
+                'collection-schema' => [
+                    'fields' => [
+                        ...$sortable(['mal_id' => 'int32', 'start_date' => 'int64', 'end_date' => 'int64', 'episodes' => 'int32', 'score' => 'float', 'scored_by' => 'int32', 'rank' => 'int32', 'popularity' => 'int32', 'members' => 'int64', 'favorites' => 'int64']),
+                        ...$filterable(['approved' => 'bool', 'airing' => 'bool', 'type' => 'string', 'status' => 'string', 'rating' => 'string']),
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'title',
+                            'type' => 'string',
+                            'optional' => false,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                        [
+                            'name' => 'title_transformed',
+                            'type' => 'string',
+                            'optional' => false,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                        [
+                            'name' => 'title_japanese',
+                            'type' => 'string',
+                            'optional' => true,
+                            'locale' => 'jp',
+                            'infix' => true,
+                            'sort' => false,
+                        ],
+                        [
+                            'name' => 'title_japanese_transformed',
+                            'type' => 'string',
+                            'optional' => true,
+                            'locale' => 'jp',
+                            'infix' => true,
+                            'sort' => false,
+                        ],
+                        [
+                            'name' => 'title_english',
+                            'type' => 'string',
+                            'optional' => true,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                        [
+                            'name' => 'title_english_transformed',
+                            'type' => 'string',
+                            'optional' => true,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                        [
+                            'name' => 'title_synonyms',
+                            'type' => 'string[]',
+                            'optional' => true,
+                            'infix' => true,
+                            'sort' => false,
                         ],
                     ],
                 ],
+                // the REST filters Typesense can evaluate itself (see JikanTypesenseEngine)
+                'filterable' => ['approved', 'airing', 'type', 'status', 'rating', 'score'],
+                'search-parameters' => [
+                    'query_by' => 'title,title_transformed,title_english,title_english_transformed,title_japanese,title_japanese_transformed,title_synonyms',
+                    'query_by_weights' => '2,2,1,1,3,3,1',
+                    'sort_by' => '_text_match(buckets:1):desc,popularity:asc,rank:asc',
+                    'title_attribute' => 'title',
+                ],
             ],
-            'settings' => [
-                'default' => [
-                    'number_of_shards' => 1,
-                    'number_of_replicas' => 0,
+            'App\\Models\\Character' => [
+                'collection-schema' => [
+                    'fields' => [
+                        ...$sortable(['mal_id' => 'int32', 'member_favorites' => 'int64']),
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'name',
+                            'type' => 'string',
+                            'sort' => true,
+                            'optional' => false,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'name,name_kanji',
+                    'title_attribute' => 'name',
+                ],
+            ],
+            'App\\Models\\Club' => [
+                'collection-schema' => [
+                    'fields' => [
+                        ...$sortable(['mal_id' => 'int32', 'members' => 'int64', 'created' => 'int64']),
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'name',
+                            'type' => 'string',
+                            'sort' => true,
+                            'optional' => false,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'name',
+                    'title_attribute' => 'name',
+                ],
+            ],
+            'App\\Models\\GenreAnime' => [
+                'collection-schema' => [
+                    'fields' => [
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'name',
+                            'type' => 'string',
+                            'sort' => true,
+                            'optional' => false,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'name',
+                    'title_attribute' => 'name',
+                ],
+            ],
+            'App\\Models\\GenreManga' => [
+                'collection-schema' => [
+                    'fields' => [
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'name',
+                            'type' => 'string',
+                            'sort' => true,
+                            'optional' => false,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'name',
+                    'title_attribute' => 'name',
+                ],
+            ],
+            'App\\Models\\Magazine' => [
+                'collection-schema' => [
+                    'fields' => [
+                        ...$sortable(['mal_id' => 'int32', 'count' => 'int32']),
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'name',
+                            'type' => 'string',
+                            'sort' => true,
+                            'optional' => false,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'name',
+                    'title_attribute' => 'name',
+                ],
+            ],
+            'App\\Models\\Manga' => [
+                'collection-schema' => [
+                    'fields' => [
+                        ...$sortable(['mal_id' => 'int32', 'start_date' => 'int64', 'end_date' => 'int64', 'chapters' => 'int32', 'volumes' => 'int32', 'score' => 'float', 'scored_by' => 'int32', 'rank' => 'int32', 'popularity' => 'int32', 'members' => 'int64', 'favorites' => 'int64']),
+                        ...$filterable(['approved' => 'bool', 'publishing' => 'bool', 'type' => 'string', 'status' => 'string']),
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'title',
+                            'type' => 'string',
+                            'optional' => false,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                        [
+                            'name' => 'title_transformed',
+                            'type' => 'string',
+                            'optional' => false,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                        [
+                            'name' => 'title_japanese',
+                            'type' => 'string',
+                            'optional' => true,
+                            'locale' => 'jp',
+                            'infix' => true,
+                            'sort' => false,
+                        ],
+                        [
+                            'name' => 'title_japanese_transformed',
+                            'type' => 'string',
+                            'optional' => true,
+                            'locale' => 'jp',
+                            'infix' => true,
+                            'sort' => false,
+                        ],
+                        [
+                            'name' => 'title_english',
+                            'type' => 'string',
+                            'optional' => true,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                        [
+                            'name' => 'title_english_transformed',
+                            'type' => 'string',
+                            'optional' => true,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                        [
+                            'name' => 'title_synonyms',
+                            'type' => 'string[]',
+                            'optional' => true,
+                            'infix' => true,
+                            'sort' => false,
+                        ],
+                    ],
+                ],
+                // the REST filters Typesense can evaluate itself (see JikanTypesenseEngine)
+                'filterable' => ['approved', 'publishing', 'type', 'status', 'score'],
+                'search-parameters' => [
+                    'query_by' => 'title,title_transformed,title_english,title_english_transformed,title_japanese,title_japanese_transformed,title_synonyms',
+                    'query_by_weights' => '2,2,1,1,3,3,1',
+                    'sort_by' => '_text_match(buckets:1):desc,popularity:asc,rank:asc',
+                    'title_attribute' => 'title',
+                ],
+            ],
+            'App\\Models\\Person' => [
+                'collection-schema' => [
+                    'fields' => [
+                        ...$sortable(['mal_id' => 'int32', 'birthday' => 'int64', 'member_favorites' => 'int64']),
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'name',
+                            'type' => 'string',
+                            'sort' => true,
+                            'optional' => false,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'name,given_name,family_name,alternate_names',
+                    'title_attribute' => 'name',
+                ],
+            ],
+            'App\\Models\\Producers' => [
+                'collection-schema' => [
+                    'fields' => [
+                        ...$sortable(['mal_id' => 'int32', 'count' => 'int32', 'favorites' => 'int64', 'established' => 'int64']),
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'titles',
+                            'type' => 'string',
+                            'optional' => false,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                        [
+                            'name' => 'url',
+                            'type' => 'string',
+                            'optional' => false,
+                            'infix' => true,
+                            'sort' => true,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'url,titles',
+                    'title_attribute' => 'titles',
+                ],
+            ],
+            'App\\Models\\Profile' => [
+                'collection-schema' => [
+                    'fields' => [
+                        [
+                            'name' => '.*',
+                            'type' => 'auto',
+                        ],
+                        [
+                            'name' => 'username',
+                            'type' => 'string',
+                            'sort' => true,
+                            'optional' => false,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'username',
+                    'title_attribute' => 'username',
+                ],
+            ],
+            'App\\Models\\SearchMetric' => [
+                'collection-schema' => [
+                    'fields' => [
+                        [
+                            'name' => 'id',
+                            'type' => 'string',
+                            'optional' => false,
+                        ],
+                        [
+                            'name' => 'search_term',
+                            'type' => 'string',
+                            'optional' => false,
+                            'sort' => false,
+                            'infix' => true,
+                        ],
+                        [
+                            'name' => 'request_count',
+                            'type' => 'int64',
+                            'sort' => true,
+                            'optional' => false,
+                        ],
+                        [
+                            'name' => 'hits',
+                            'type' => 'int64[]',
+                            'sort' => false,
+                            'optional' => false,
+                        ],
+                        [
+                            'name' => 'hits_count',
+                            'type' => 'int64',
+                            'sort' => true,
+                            'optional' => false,
+                        ],
+                        [
+                            'name' => 'index_name',
+                            'type' => 'string',
+                            'sort' => false,
+                            'optional' => false,
+                            'facet' => true,
+                        ],
+                    ],
+                ],
+                'search-parameters' => [
+                    'query_by' => 'search_term',
+                    'query_by_weights' => '1',
+                    'title_attribute' => 'title',
                 ],
             ],
         ],
-    ]
+    ],
 ];

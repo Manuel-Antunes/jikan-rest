@@ -1,0 +1,402 @@
+"""
+A character of MyAnimeList. Wherever a work cites it, the field answers the character itself, loaded only as far as the
+selection asks.
+"""
+type Character implements Node @key(fields: "id") @key(fields: "malId") @hydrate @cacheControl(maxAge: 300) {
+  """
+  The global id of the character.
+  """
+  id: ID! @globalId @rename(attribute: "mal_id")
+
+  """
+  The MyAnimeList id of the character.
+  """
+  malId: Int! @rename(attribute: "mal_id")
+
+  """
+  The name of the character.
+  """
+  name: String!
+
+  """
+  The name in kanji; null when unknown.
+  """
+  nameKanji: String @rename(attribute: "name_kanji")
+
+  """
+  The other names it goes by.
+  """
+  nicknames: [String!]!
+
+  """
+  The page of the character on MyAnimeList.
+  """
+  url: String!
+
+  """
+  The pictures of the character; null when there is none.
+  """
+  images: ImageSet
+
+  """
+  How many people marked the character as a favorite.
+  """
+  favorites: Int @rename(attribute: "member_favorites")
+
+  """
+  The biography MyAnimeList shows; null when there is none.
+  """
+  about: String
+
+  """
+  The animes the character appears in, with their role in each (MyAnimeList's "Animeography").
+  """
+  animeography(first: Int = 20 @rules(apply: ["integer", "min:1", "max:100"]), after: String): CharacterAnimeConnection
+
+  """
+  The mangas the character appears in, with their role in each (MyAnimeList's "Mangaography").
+  """
+  mangaography(first: Int = 20 @rules(apply: ["integer", "min:1", "max:100"]), after: String): CharacterMangaConnection
+
+  """
+  Who voices the character; `language` keeps only that language (all of them without it).
+  """
+  voices(language: String): [VoiceCredit!]!
+
+  """
+  The gallery of pictures of the character.
+  """
+  pictures(first: Int = 10 @rules(apply: ["integer", "min:1", "max:100"]), after: String): PictureConnection
+}
+
+"""
+A person of MyAnimeList: a voice actor, someone of an anime's staff, a mangaka.
+"""
+type Person implements Node @key(fields: "id") @key(fields: "malId") @hydrate @cacheControl(maxAge: 300) {
+  """
+  The global id of the person.
+  """
+  id: ID! @globalId @rename(attribute: "mal_id")
+
+  """
+  The MyAnimeList id of the person.
+  """
+  malId: Int! @rename(attribute: "mal_id")
+
+  """
+  The name of the person.
+  """
+  name: String!
+
+  """
+  The given name, as MyAnimeList writes it; null when unknown.
+  """
+  givenName: String @rename(attribute: "given_name")
+
+  """
+  The family name, as MyAnimeList writes it; null when unknown.
+  """
+  familyName: String @rename(attribute: "family_name")
+
+  """
+  The other names they go by.
+  """
+  alternateNames: [String!]! @rename(attribute: "alternate_names")
+
+  """
+  The page of the person on MyAnimeList.
+  """
+  url: String!
+
+  """
+  Their own site; null when MyAnimeList has none.
+  """
+  websiteUrl: String @rename(attribute: "website_url")
+
+  """
+  The pictures of the person; null when there is none.
+  """
+  images: ImageSet
+
+  """
+  The birthday; null when unknown.
+  """
+  birthday: Date
+
+  """
+  How many people marked the person as a favorite.
+  """
+  favorites: Int @rename(attribute: "member_favorites")
+
+  """
+  The biography MyAnimeList shows; null when there is none.
+  """
+  about: String
+
+  """
+  The characters they voice, each with the anime and their role in it.
+  """
+  voiceRoles(first: Int = 20 @rules(apply: ["integer", "min:1", "max:100"]), after: String): VoiceRoleConnection
+
+  """
+  The animes they worked on as staff, with what they did in each.
+  """
+  staffPositions(first: Int = 20 @rules(apply: ["integer", "min:1", "max:100"]), after: String): StaffPositionConnection
+
+  """
+  The mangas they wrote or drew, with what they did in each.
+  """
+  mangaWork(first: Int = 20 @rules(apply: ["integer", "min:1", "max:100"]), after: String): MangaWorkConnection
+
+  """
+  The gallery of pictures of the person.
+  """
+  pictures(first: Int = 10 @rules(apply: ["integer", "min:1", "max:100"]), after: String): PictureConnection
+}
+
+"""
+Who voices a character in one language.
+"""
+type VoiceCredit {
+  """
+  The voice actor.
+  """
+  person: Person!
+
+  """
+  The language of the voice, as MyAnimeList writes it (`Japanese`, `English`...).
+  """
+  language: String!
+}
+
+"""
+A page of the animes a character appears in.
+"""
+type CharacterAnimeConnection {
+  edges: [CharacterAnimeEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+An anime a character appears in, with their role in it.
+"""
+type CharacterAnimeEdge {
+  cursor: String!
+  node: Anime!
+  """
+  The role (`Main`, `Supporting`).
+  """
+  role: String!
+}
+
+"""
+A page of the mangas a character appears in.
+"""
+type CharacterMangaConnection {
+  edges: [CharacterMangaEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+A manga a character appears in, with their role in it.
+"""
+type CharacterMangaEdge {
+  cursor: String!
+  node: Manga!
+  """
+  The role (`Main`, `Supporting`).
+  """
+  role: String!
+}
+
+"""
+A page of the characters a person voices.
+"""
+type VoiceRoleConnection {
+  edges: [VoiceRoleEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+A character a person voices, in one anime.
+"""
+type VoiceRoleEdge {
+  cursor: String!
+  node: Character!
+  anime: Anime!
+  """
+  The character's role in the anime (`Main`, `Supporting`).
+  """
+  role: String!
+}
+
+"""
+A page of the animes a person worked on as staff.
+"""
+type StaffPositionConnection {
+  edges: [StaffPositionEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+An anime a person worked on, with what they did.
+"""
+type StaffPositionEdge {
+  cursor: String!
+  node: Anime!
+  """
+  What they did (`Director`, `Music`...), as MyAnimeList writes it.
+  """
+  positions: [String!]!
+}
+
+"""
+A page of the mangas a person wrote or drew.
+"""
+type MangaWorkConnection {
+  edges: [MangaWorkEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+A manga a person wrote or drew, with what they did.
+"""
+type MangaWorkEdge {
+  cursor: String!
+  node: Manga!
+  """
+  What they did (`Story`, `Art`, `Story & Art`), as MyAnimeList writes it.
+  """
+  position: String!
+}
+
+"""
+A page of characters.
+"""
+type CharacterConnection {
+  edges: [CharacterEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+A character in a page.
+"""
+type CharacterEdge {
+  cursor: String!
+  node: Character!
+}
+
+"""
+A page of people.
+"""
+type PersonConnection {
+  edges: [PersonEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+"""
+A person in a page.
+"""
+type PersonEdge {
+  cursor: String!
+  node: Person!
+}
+
+"""
+What `GET /characters` can sort by.
+"""
+enum CharacterOrderBy {
+  MAL_ID
+  NAME
+  FAVORITES
+}
+
+"""
+What `GET /people` can sort by.
+"""
+enum PersonOrderBy {
+  MAL_ID
+  NAME
+  BIRTHDAY
+  FAVORITES
+}
+
+"""
+How to find one character: give exactly one key.
+"""
+input CharacterBy @validator {
+  id: ID @globalId(decode: ARRAY)
+  malId: Int
+}
+
+"""
+How to find one person: give exactly one key.
+"""
+input PersonBy @validator {
+  id: ID @globalId(decode: ARRAY)
+  malId: Int
+}
+
+extend type Query {
+  """
+  Characters, as `GET /characters` lists them. MyAnimeList's search answers a text or letter search; sorting goes to
+  the local catalog.
+  """
+  characters(
+    query: String @rules(apply: ["max:255"])
+    orderBy: CharacterOrderBy
+    sort: SortDirection
+    letter: String @rules(apply: ["alpha", "size:1", "prohibits:query"])
+    first: Int @rules(apply: ["integer", "min:1", "max:100"])
+    after: String
+  ): CharacterConnection!
+
+  """
+  People, as `GET /people` lists them; same sources as `characters`.
+  """
+  people(
+    query: String @rules(apply: ["max:255"])
+    orderBy: PersonOrderBy
+    sort: SortDirection
+    letter: String @rules(apply: ["alpha", "size:1", "prohibits:query"])
+    first: Int @rules(apply: ["integer", "min:1", "max:100"])
+    after: String
+  ): PersonConnection!
+
+  """
+  The most favorited characters of MyAnimeList, as `GET /top/characters`.
+  """
+  topCharacters(first: Int @rules(apply: ["integer", "min:1", "max:100"]), after: String): CharacterConnection!
+
+  """
+  The most favorited people of MyAnimeList, as `GET /top/people`.
+  """
+  topPeople(first: Int @rules(apply: ["integer", "min:1", "max:100"]), after: String): PersonConnection!
+
+  """
+  A character found by exactly one key; `NOT_FOUND` when MyAnimeList does not know it.
+  """
+  character(by: CharacterBy!): Character
+
+  """
+  A person found by exactly one key; `NOT_FOUND` when MyAnimeList does not know them.
+  """
+  person(by: PersonBy!): Person
+
+  """
+  A random character of the catalog, as `GET /random/characters`.
+  """
+  randomCharacter: Character @cacheControl(maxAge: 0)
+
+  """
+  A random person of the catalog, as `GET /random/people`.
+  """
+  randomPerson: Person @cacheControl(maxAge: 0)
+}

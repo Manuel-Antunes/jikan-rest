@@ -1,9 +1,19 @@
 <?php
 
+use App\Providers\AppServiceProvider;
+use App\Providers\AuthServiceProvider;
+use App\Providers\JikanEnumServiceProvider;
+use App\Providers\SourceHeartbeatProvider;
+use MLL\GraphiQL\GraphiQLServiceProvider;
+use Nuwave\Lighthouse\CacheControl\CacheControlServiceProvider;
+use Nuwave\Lighthouse\Federation\FederationServiceProvider;
+
 return [
-    App\Providers\AppServiceProvider::class,
-    App\Providers\AuthServiceProvider::class,
-    App\Providers\JikanEnumServiceProvider::class,
-    App\Providers\SourceHeartbeatProvider::class,
-    Nuwave\Lighthouse\Federation\FederationServiceProvider::class,
+    AppServiceProvider::class,
+    AuthServiceProvider::class,
+    JikanEnumServiceProvider::class,
+    SourceHeartbeatProvider::class,
+    GraphiQLServiceProvider::class,
+    CacheControlServiceProvider::class,
+    FederationServiceProvider::class,
 ];

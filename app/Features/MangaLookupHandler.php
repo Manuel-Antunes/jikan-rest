@@ -4,22 +4,24 @@ namespace App\Features;
 
 use App\Dto\MangaLookupCommand;
 use App\Http\Resources\V4\MangaResource;
-use App\Support\CachedData;
+use App\Models\JikanApiModel;
+use App\Models\Manga;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Collection;
 
 /**
  * @extends ItemLookupHandler<MangaLookupCommand, JsonResponse>
  */
 final class MangaLookupHandler extends ItemLookupHandler
 {
+    protected string $model = Manga::class;
+
     public function requestClass(): string
     {
         return MangaLookupCommand::class;
     }
 
-    protected function resource(CachedData $results): JsonResource
+    protected function resource(JikanApiModel $results): JsonResource
     {
         return new MangaResource($results);
     }

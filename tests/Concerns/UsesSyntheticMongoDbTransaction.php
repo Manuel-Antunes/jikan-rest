@@ -6,75 +6,32 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A trait for test cases which want to clear the database after each test
+ *
  * @codeCoverageIgnore
  */
 trait UsesSyntheticMongoDbTransaction
 {
-    private static array $jikanModels = [];
-
-    private static function getJikanModels(): array
-    {
-        if (count(self::$jikanModels) === 0) {
-            self::$jikanModels = json_decode(
-                file_get_contents(base_path("storage/app") . "/jikan_model_classes.json")
-            );
-        }
-
-        return self::$jikanModels;
-    }
+    private const TEST_DATABASE = 'test';
 
     public function beginDatabaseTransaction(): void
     {
-        $jikanModels = self::getJikanModels();
-        $tablesWithoutModels = [
-            "anime_characters_staff",
-            "anime_episodes",
-            "anime_episode",
-            "anime_forum",
-            "anime_moreinfo",
-            "anime_news",
-            "anime_pictures",
-            "anime_recommendations",
-            "anime_reviews",
-            "anime_stats",
-            "anime_userupdates",
-            "anime_videos",
-            "character_pictures",
-            "characters_pictures",
-            "clubs_members",
-            "demographics_manga",
-            "demographics_anime",
-            "manga_characters",
-            "manga_moreinfo",
-            "manga_news",
-            "manga_pictures",
-            "manga_recommendations",
-            "manga_reviews",
-            "manga_stats",
-            "manga_userupdates",
-            "people_pictures",
-            "reviews",
-            "recommendations",
-            "themes_anime",
-            "themes_manga",
-            "users_history",
-            "users_friends",
-            "users_recommendations",
-            "users_reviews",
-            "users_clubs"
-        ];
-
-        foreach ($jikanModels as $jikanModel) {
-            if ($jikanModel === "App\\JikanApiSearchableModel") {
-                continue;
-            }
-            if ($jikanModel::count() > 0) {
-                $jikanModel::truncate();
-            }
+        // every collection is truncated below: never do that to anything but the throwaway test database
+        $database = DB::connection('mongodb')->getDatabase()->getDatabaseName();
+        if ($database !== self::TEST_DATABASE) {
+            throw new \RuntimeException(sprintf(
+                'Refusing to truncate MongoDB database "%s": tests must run against "%s" (set by bootstrap/integration.php).',
+                $database,
+                self::TEST_DATABASE
+            ));
         }
 
-        foreach ($tablesWithoutModels as $tableName) {
-            DB::table($tableName)->truncate();
+        // every collection, not a list: a collection missing from a list leaked state between tests (the heartbeat's
+        // `failovers` turned later tests' MAL calls into failover); deleteMany keeps the indexes the migrations made
+        $mongo = DB::connection('mongodb')->getDatabase();
+        foreach ($mongo->listCollectionNames() as $collection) {
+            if ($collection !== 'migrations' && ! str_starts_with($collection, 'system.')) {
+                $mongo->selectCollection($collection)->deleteMany([]);
+            }
         }
     }
 }

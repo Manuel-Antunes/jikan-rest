@@ -3,35 +3,37 @@
 namespace App\Features;
 
 use App\Dto\AnimeUserUpdatesLookupCommand;
-use App\Support\CachedData;
+use App\Models\CachedDocument;
+use App\Models\JikanApiModel;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Collection;
 use Jikan\MyAnimeList\MalClient;
 use Jikan\Request\Anime\AnimeRecentlyUpdatedByUsersRequest;
 
 /**
- * @extends RequestHandlerWithScraperCache<AnimeUserUpdatesLookupCommand, JsonResponse>
+ * @extends DocumentLookupHandler<AnimeUserUpdatesLookupCommand, JsonResponse>
  */
-final class AnimeUserUpdatesLookupHandler extends RequestHandlerWithScraperCache
+final class AnimeUserUpdatesLookupHandler extends DocumentLookupHandler
 {
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function requestClass(): string
     {
         return AnimeUserUpdatesLookupCommand::class;
     }
 
-    protected function getScraperData(string $requestFingerPrint, Collection $requestParams): CachedData
+    protected function document(Collection $requestParams): JikanApiModel
     {
-        $id = $requestParams->get("id");
+        $id = $requestParams->get('id');
 
-        return $this->scraperService->findList(
-            $requestFingerPrint,
+        return CachedDocument::resolve(
+            'anime_userupdates',
+            CachedDocument::key('anime', $id, 'userupdates', $requestParams->get('page', 1)),
             fn (MalClient $jikan, ?int $page = null) => $jikan->getAnimeRecentlyUpdatedByUsers(
                 new AnimeRecentlyUpdatedByUsersRequest($id, $page)
             ),
-            $requestParams->get("page", 1)
+            $requestParams->get('page', 1)
         );
     }
 }

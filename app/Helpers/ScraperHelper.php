@@ -6,11 +6,6 @@ use App\Providers\SerializerFactory;
 
 class ScraperHelper
 {
-
-    /**
-     * @param object|array $response
-     * @return array
-     */
     public static function getSerializedJSON(object|array $response): array
     {
         return \json_decode(

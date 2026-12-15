@@ -4,19 +4,18 @@ namespace App\Features;
 
 use App\Dto\AnimeEpisodeLookupCommand;
 use App\Http\Resources\V4\AnimeEpisodeResource;
-use App\Support\CachedData;
+use App\Models\JikanApiModel;
+use App\Support\AnimeDocuments;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
-use Jikan\MyAnimeList\MalClient;
-use Jikan\Request\Anime\AnimeEpisodeRequest;
 
 /**
- * @extends RequestHandlerWithScraperCache<AnimeEpisodeLookupCommand, JsonResponse>
+ * @extends DocumentLookupHandler<AnimeEpisodeLookupCommand, JsonResponse>
  */
-final class AnimeEpisodeLookupHandler extends RequestHandlerWithScraperCache
+final class AnimeEpisodeLookupHandler extends DocumentLookupHandler
 {
-    protected function resource(CachedData $results): JsonResource
+    protected function resource(JikanApiModel $results): JsonResource
     {
         return new AnimeEpisodeResource(
             $results
@@ -24,21 +23,18 @@ final class AnimeEpisodeLookupHandler extends RequestHandlerWithScraperCache
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      */
     public function requestClass(): string
     {
         return AnimeEpisodeLookupCommand::class;
     }
 
-    protected function getScraperData(string $requestFingerPrint, Collection $requestParams): CachedData
+    protected function document(Collection $requestParams): JikanApiModel
     {
-        $id = $requestParams->get("id");
-        $episodeId = $requestParams->get("episodeId");
+        $id = $requestParams->get('id');
+        $episodeId = $requestParams->get('episodeId');
 
-        return $this->scraperService->findList(
-            $requestFingerPrint,
-            fn (MalClient $jikan, ?int $page = null) => $jikan->getAnimeEpisode(new AnimeEpisodeRequest($id, $episodeId)),
-        );
+        return AnimeDocuments::episode((int) $id, (int) $episodeId);
     }
 }

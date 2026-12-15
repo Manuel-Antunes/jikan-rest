@@ -15,12 +15,14 @@ use Spatie\LaravelData\Data;
 
 /**
  * Base class for all requests/commands which are for looking up things by id.
+ *
  * @template T of ResourceCollection|JsonResource|Response
+ *
  * @implements DataRequest<T>
  */
 abstract class LookupDataCommand extends Data implements DataRequest
 {
-    use MapsRouteParameters, HasRequestFingerprint;
+    use HasRequestFingerprint, MapsRouteParameters;
 
     #[Numeric, Required, Min(1)]
     public int $id;

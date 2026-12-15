@@ -2,26 +2,21 @@
 
 namespace App\Features;
 
+use App\Models\JikanApiModel;
+use App\Models\Profile;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
-use App\Support\CachedData;
-use Jikan\MyAnimeList\MalClient;
 
 /**
  * @template TRequest
- * @extends RequestHandlerWithScraperCache<TRequest, JsonResponse>
+ *
+ * @extends DocumentLookupHandler<TRequest, JsonResponse>
  */
-abstract class UserLookupHandler extends RequestHandlerWithScraperCache
+abstract class UserLookupHandler extends DocumentLookupHandler
 {
-    protected function getScraperData(string $requestFingerPrint, Collection $requestParams): CachedData
+    protected function document(Collection $requestParams): JikanApiModel
     {
-        $username = $requestParams->get("username");
-
-        return $this->scraperService->findByKey(
-            "internal_username",
-            $username,
-            $requestFingerPrint,
-        );
+        // REST answers the full profile: a document written from a MyAnimeList list (summary_only) is crawled again
+        return Profile::resolveFresh($requestParams->get('username'), requireDetail: true);
     }
 }

@@ -1,1 +1,16 @@
-#import anime-public.graphql
+#import common.graphql
+#import works.graphql
+#import people.graphql
+#import catalog.graphql
+#import community.graphql
+
+extend schema
+  @link(
+    url: "https://specs.apollo.dev/federation/v2.7"
+    import: ["@key", "@shareable", "@inaccessible", "@composeDirective"]
+  )
+  @link(
+    url: "https://desu.app/specs/cache-control/v1.0"
+    import: ["@cacheControl"]
+  )
+  @composeDirective(name: "@cacheControl")

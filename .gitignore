@@ -23,3 +23,11 @@ db_password.txt
 db_admin_password.txt
 redis_password.txt
 typesense_api_key.txt
+
+# generated per environment (package discovery, Lighthouse schema cache)
+/bootstrap/cache/*.php
+
+# build and test outputs (Nx targets)
+/target
+/dist
+/.phpunit.cache

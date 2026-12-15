@@ -2,12 +2,12 @@
 
 namespace Database\Factories;
 
-use App\Magazine;
-use App\Testing\JikanDataGenerator;
+use App\Models\Magazine;
+use Tests\Concerns\UsesJikanDataGenerator;
 
 final class MagazineFactory extends JikanModelFactory
 {
-    use JikanDataGenerator;
+    use UsesJikanDataGenerator;
 
     /**
      * The name of the factory's corresponding model.
@@ -20,14 +20,14 @@ final class MagazineFactory extends JikanModelFactory
     {
         $mal_id = $this->createMalId();
         $name = $this->createTitle();
-        $url = $this->createMalUrl($mal_id, "manga/magazine");
+        $url = $this->createMalUrl($mal_id, 'manga/magazine');
         $count = $this->faker->numberBetween(1, 999);
 
         return [
-            "mal_id" => $mal_id,
-            "name" => $name,
-            "url" => $url,
-            "count" => $count
+            'mal_id' => $mal_id,
+            'name' => $name,
+            'url' => $url,
+            'count' => $count,
         ];
     }
 }

@@ -4,21 +4,21 @@
 
 namespace Tests\Integration;
 
-use App\Manga;
-use App\Testing\ScoutFlush;
+use App\Models\Manga;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\UsesScoutFlush;
 use Tests\Concerns\UsesSyntheticMongoDbTransaction;
 use Tests\IntegrationTestCase;
 
 class MangaControllerTest extends IntegrationTestCase
 {
+    use UsesScoutFlush;
     use UsesSyntheticMongoDbTransaction;
-    use ScoutFlush;
 
-    public function testMain()
+    public function test_main()
     {
         Manga::factory()->createOne([
-            "mal_id" => 1
+            'mal_id' => 1,
         ]);
         $this->get('/v4/manga/1')
             ->assertStatus(200)
@@ -29,12 +29,12 @@ class MangaControllerTest extends IntegrationTestCase
                     'jpg' => [
                         'image_url',
                         'small_image_url',
-                        'large_image_url'
+                        'large_image_url',
                     ],
                     'webp' => [
                         'image_url',
                         'small_image_url',
-                        'large_image_url'
+                        'large_image_url',
                     ],
                 ],
                 'title',
@@ -53,15 +53,15 @@ class MangaControllerTest extends IntegrationTestCase
                         'from' => [
                             'day',
                             'month',
-                            'year'
+                            'year',
                         ],
                         'to' => [
                             'day',
                             'month',
-                            'year'
-                        ]
+                            'year',
+                        ],
                     ],
-                    'string'
+                    'string',
                 ],
                 'score',
                 'scored_by',
@@ -76,31 +76,31 @@ class MangaControllerTest extends IntegrationTestCase
                         'mal_id',
                         'type',
                         'name',
-                        'url'
-                    ]
+                        'url',
+                    ],
                 ],
                 'serializations' => [
                     [
                         'mal_id',
                         'type',
                         'name',
-                        'url'
-                    ]
+                        'url',
+                    ],
                 ],
                 'genres' => [
                     [
                         'mal_id',
                         'type',
                         'name',
-                        'url'
-                    ]
-                ]
+                        'url',
+                    ],
+                ],
             ]]);
     }
 
-    public function testCharacters()
+    public function test_characters()
     {
-        $this->givenDummyCharactersStaffData("/v4/manga/1/characters", "manga");
+        $this->givenDummyCharactersStaffData('manga:1:characters', 'manga');
 
         $this->get('/v4/manga/1/characters')
             ->assertStatus(200)
@@ -111,7 +111,7 @@ class MangaControllerTest extends IntegrationTestCase
                         'url',
                         'images' => [
                             'jpg' => [
-                                'image_url'
+                                'image_url',
                             ],
                             'webp' => [
                                 'image_url',
@@ -121,13 +121,13 @@ class MangaControllerTest extends IntegrationTestCase
                         'name',
                     ],
                     'role',
-                ]
+                ],
             ]]);
     }
 
-    public function testNews()
+    public function test_news()
     {
-        $document = $this->dummyResultsDocument('/v4/manga/1/news', 'manga', [[
+        $document = $this->dummyResultsDocument('manga:1:news:1', [[
             'mal_id' => 60609964,
             'url' => 'https://myanimelist.net/news/60609964',
             'title' => 'North American Anime & Manga Releases for September',
@@ -143,7 +143,7 @@ class MangaControllerTest extends IntegrationTestCase
             'comments' => 0,
             'excerpt' => 'Here are the North American anime & manga releases for September Week 1: September 1 - 7 Anime Releases Africa no Salaryman (TV) (Africa Salaryman) Complete Coll...',
         ]]);
-        DB::table("manga_news")->insert($document);
+        DB::table('manga_news')->insert($document);
         $this->get('/v4/manga/1/news')
             ->assertStatus(200)
             ->assertJsonStructure([
@@ -166,17 +166,16 @@ class MangaControllerTest extends IntegrationTestCase
                             ],
                         ],
                         'comments',
-                        'excerpt'
-                    ]
-                ]
+                        'excerpt',
+                    ],
+                ],
             ]);
     }
 
-    public function testPictures()
+    public function test_pictures()
     {
         $document = $this->dummyScraperResultDocument(
-            '/v4/manga/1/pictures',
-            'manga',
+            'manga:1:pictures',
             [[
                 'jpg' => [
                     'image_url' => 'https://cdn.myanimelist.net/images/manga/7/3791.jpg',
@@ -191,7 +190,7 @@ class MangaControllerTest extends IntegrationTestCase
             ]],
             'pictures'
         );
-        DB::table("manga_pictures")->insert($document);
+        DB::table('manga_pictures')->insert($document);
         $this->get('/v4/manga/1/pictures')
             ->assertStatus(200)
             ->assertJsonStructure([
@@ -207,16 +206,15 @@ class MangaControllerTest extends IntegrationTestCase
                             'large_image_url',
                             'small_image_url',
                         ],
-                    ]
-                ]
+                    ],
+                ],
             ]);
     }
 
-    public function testStats()
+    public function test_stats()
     {
         $document = $this->dummyScraperResultDocument(
-            '/v4/manga/1/statistics',
-            "manga",
+            'manga:1:stats',
             [
                 'reading' => 1293641,
                 'completed' => 37,
@@ -238,7 +236,7 @@ class MangaControllerTest extends IntegrationTestCase
                 ],
             ]
         );
-        DB::table("manga_stats")->insert($document);
+        DB::table('manga_stats')->insert($document);
         $this->get('/v4/manga/1/statistics')
             ->assertStatus(200)
             ->assertJsonStructure(['data' => [
@@ -252,15 +250,15 @@ class MangaControllerTest extends IntegrationTestCase
                     [
                         'score',
                         'votes',
-                        'percentage'
-                    ]
-                ]
+                        'percentage',
+                    ],
+                ],
             ]]);
     }
 
-    public function testForum()
+    public function test_forum()
     {
-        $document = $this->dummyScraperResultDocument('/v4/manga/1/forum', "manga", [
+        $document = $this->dummyScraperResultDocument('manga:1:forum:', [
             [
                 'mal_id' => 2022869,
                 'url' => 'https://myanimelist.net/forum/?topicid=2022869',
@@ -275,9 +273,9 @@ class MangaControllerTest extends IntegrationTestCase
                     'author_url' => 'https://myanimelist.net/profile/Bacon_and_Eggs',
                     'date' => '2022-06-19T06:26:00+00:00',
                 ],
-            ]
-        ], "topics");
-        DB::table("manga_forum")->insert($document);
+            ],
+        ], 'topics');
+        DB::table('manga_forum')->insert($document);
         $this->get('/v4/manga/1/forum')
             ->assertStatus(200)
             ->assertJsonStructure([
@@ -294,27 +292,27 @@ class MangaControllerTest extends IntegrationTestCase
                             'url',
                             'author_username',
                             'author_url',
-                            'date'
-                        ]
-                    ]
-                ]
+                            'date',
+                        ],
+                    ],
+                ],
             ]);
     }
 
-    public function testMoreInfo()
+    public function test_more_info()
     {
-        $document = $this->dummyScraperResultDocument('/v4/manga/1/moreinfo', "manga", ["moreinfo" => "asd"]);
-        DB::table("manga_moreinfo")->insert($document);
+        $document = $this->dummyScraperResultDocument('manga:1:moreinfo', ['moreinfo' => 'asd']);
+        DB::table('manga_moreinfo')->insert($document);
         $this->get('/v4/manga/1/moreinfo')
             ->assertStatus(200)
             ->assertJsonStructure(['data' => [
-                'moreinfo'
+                'moreinfo',
             ]]);
     }
 
-    public function testReviews()
+    public function test_reviews()
     {
-        $document = $this->dummyResultsDocument('/v4/manga/1/reviews', "manga", [
+        $document = $this->dummyResultsDocument('manga:1:reviews:1:mostVoted:0:0', [
             [
                 'mal_id' => 7406,
                 'url' => 'https://myanimelist.net/reviews.php?id=7406',
@@ -350,9 +348,9 @@ class MangaControllerTest extends IntegrationTestCase
                         ],
                     ],
                 ],
-            ]
+            ],
         ]);
-        DB::table("manga_reviews")->insert($document);
+        DB::table('manga_reviews')->insert($document);
         $this->get('/v4/manga/1/reviews')
             ->assertStatus(200)
             ->assertJsonStructure([
@@ -384,13 +382,13 @@ class MangaControllerTest extends IntegrationTestCase
                                     'image_url',
                                 ],
                             ],
-                        ]
-                    ]
-                ]
+                        ],
+                    ],
+                ],
             ]);
     }
 
-    public function testReviewsTwo()
+    public function test_reviews_two()
     {
         $this->mockJikanParserWith404RespondingUpstream();
         $this->get('/v4/manga/1/reviews?page=100')
@@ -399,13 +397,13 @@ class MangaControllerTest extends IntegrationTestCase
                 'status',
                 'type',
                 'message',
-                'error'
+                'error',
             ]);
     }
 
-    public function testRecommendations()
+    public function test_recommendations()
     {
-        $document = $this->dummyScraperResultDocument('/v4/manga/1/recommendations', 'manga', [
+        $document = $this->dummyScraperResultDocument('manga:1:recommendations', [
             'recommendations' => [
                 [
                     'entry' => [
@@ -427,8 +425,8 @@ class MangaControllerTest extends IntegrationTestCase
                     ],
                     'url' => 'https://myanimelist.net/recommendations/anime/1-205',
                     'votes' => 118,
-                ]
-            ]
+                ],
+            ],
         ]);
         DB::table('manga_recommendations')->insert($document);
         $this->get('/v4/manga/1/recommendations')
@@ -443,26 +441,26 @@ class MangaControllerTest extends IntegrationTestCase
                                 'jpg' => [
                                     'image_url',
                                     'small_image_url',
-                                    'large_image_url'
+                                    'large_image_url',
                                 ],
                                 'webp' => [
                                     'image_url',
                                     'small_image_url',
-                                    'large_image_url'
+                                    'large_image_url',
                                 ],
                             ],
-                            'title'
+                            'title',
                         ],
                         'url',
                         'votes',
-                    ]
-                ]
+                    ],
+                ],
             ]);
     }
 
-    public function testUserUpdates()
+    public function test_user_updates()
     {
-        $document = $this->dummyResultsDocument('/v4/manga/1/userupdates', 'manga', [
+        $document = $this->dummyResultsDocument('manga:1:userupdates:1', [
             [
                 'user' => [
                     'username' => 'Mar-E',
@@ -476,16 +474,16 @@ class MangaControllerTest extends IntegrationTestCase
                         ],
                     ],
                 ],
-                'score' => NULL,
+                'score' => null,
                 'status' => 'Watching',
                 'volumes_read' => 16,
                 'volumes_total' => 26,
                 'chapters_read' => 22,
                 'chapters_total' => 22,
                 'date' => '2023-01-31T22:34:00+00:00',
-            ]
+            ],
         ]);
-        DB::table("manga_userupdates")->insert($document);
+        DB::table('manga_userupdates')->insert($document);
         $this->get('/v4/manga/1/userupdates')
             ->assertStatus(200)
             ->assertJsonStructure([
@@ -513,24 +511,24 @@ class MangaControllerTest extends IntegrationTestCase
                         'volumes_total',
                         'chapters_read',
                         'chapters_total',
-                        'date'
-                    ]
-                ]
+                        'date',
+                    ],
+                ],
             ]);
     }
 
-    public function testUserUpdatesNotFound()
+    public function test_user_updates_not_found()
     {
         $this->mockJikanParserWith404RespondingUpstream();
         $this->get('/v4/manga/1/userupdates?page=200')
             ->assertStatus(404);
     }
 
-    public function testMangaRelations()
+    public function test_manga_relations()
     {
         Manga::factory()->createOne([
-            "mal_id" => 1,
-            "related" => [
+            'mal_id' => 1,
+            'related' => [
                 [
                     'relation' => 'Other',
                     'entry' => [
@@ -547,8 +545,8 @@ class MangaControllerTest extends IntegrationTestCase
                             'url' => 'https://myanimelist.net/manga/25146/One_Piece_x_Toriko',
                         ],
                     ],
-                ]
-            ]
+                ],
+            ],
         ]);
         $this->get('/v4/manga/1/relations')
             ->assertStatus(200)
@@ -561,11 +559,11 @@ class MangaControllerTest extends IntegrationTestCase
                                 'mal_id',
                                 'type',
                                 'name',
-                                'url'
-                            ]
+                                'url',
+                            ],
                         ],
-                    ]
-                ]
+                    ],
+                ],
             ]);
     }
 
