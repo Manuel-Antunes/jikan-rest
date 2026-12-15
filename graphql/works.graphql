@@ -384,9 +384,10 @@ type Anime implements Work & Node @key(fields: "id") @key(fields: "malId") @hydr
     before: String
     """
     The episode number the page opens on: the page of `first` episodes that holds it, centred when it can be, and
-    ending at the last episode when the number is past the end. Takes precedence over `after`, `before` and `last`.
+    ending at the last episode when the number is past the end; 0 (no episode watched yet) opens on the first page.
+    Takes precedence over `after`, `before` and `last`.
     """
-    around: Int @rules(apply: ["integer", "min:1"])
+    around: Int @rules(apply: ["integer", "min:0"])
   ): AnimeEpisodeConnection
 
   """

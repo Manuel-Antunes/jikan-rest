@@ -110,7 +110,7 @@ class AnimeEpisodeListTest extends IntegrationTestCase
 
     public function test_around_an_episode_near_the_start_opens_on_the_first_episode(): void
     {
-        foreach ([1, 2, 3] as $around) {
+        foreach ([0, 1, 2, 3] as $around) { // 0: a spoiler guard on its safest limit
             [$numbers, $pageInfo] = $this->list("first: 5, around: {$around}");
             $this->assertSame([1, 2, 3, 4, 5], $numbers, "around {$around}");
             $this->assertFalse($pageInfo['hasPreviousPage']);
